@@ -1,0 +1,278 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BG;src:url(fonts/Bricolage.ttf);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:GM;src:url(fonts/GeistMono.ttf);font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;background:#5C0F1E;overflow:hidden;position:relative;font-family:BG;color:#F7F3F1}
+.full{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#light{pointer-events:none;background:radial-gradient(90% 46% at 50% 46%,rgba(255,228,236,.06),transparent 70%),radial-gradient(150% 95% at 50% 46%,transparent 58%,rgba(46,7,15,.36))}
+#grain{opacity:.05;mix-blend-mode:overlay}
+.lab{position:absolute;left:96px;top:288px;font:400 27px GM;letter-spacing:.16em;text-transform:uppercase;opacity:.92;white-space:nowrap}
+.lab:after{content:"";position:absolute;left:0;top:48px;width:888px;height:2px;background:currentColor;opacity:.24;transform-origin:0 0;transform:scaleX(var(--k,0))}
+.hl{position:absolute;left:96px;right:96px;top:362px;font:700 96px/1.02 BG;font-stretch:80%;letter-spacing:-.025em}
+.hl em{font-style:normal;font-weight:300}
+.wd{display:inline-block;will-change:transform,filter,opacity}
+.mono{font:500 26px GM;letter-spacing:.12em;fill:#F7F3F1;paint-order:stroke;stroke:#5C0F1E;stroke-width:7px;stroke-linejoin:round}
+#sig{position:absolute;left:340px;top:556px;width:400px}
+.pill{position:absolute;left:50%;transform:translateX(-50%);top:1112px;white-space:nowrap;border:2px solid rgba(247,243,241,0);border-radius:999px;padding:24px 46px;font:600 48px BG;font-stretch:85%;opacity:0}
+</style></head><body>
+<canvas id="floor" class="full" width="1080" height="1920"></canvas>
+<canvas id="glow" class="full" width="1080" height="1920"></canvas>
+<svg id="world" class="full" viewBox="0 0 1080 1920"><g id="panel"></g><g id="ptg"></g></svg>
+<svg id="rays" class="full" viewBox="0 0 1080 1920"></svg>
+<canvas id="motes" class="full" width="1080" height="1920"></canvas>
+<svg id="top" class="full" viewBox="0 0 1080 1920"><g id="hud"></g><g id="map"></g><g id="labs"></g><circle id="sigdot" r="0" fill="#F7F3F1"/><g id="hero"></g></svg>
+<div id="txt" class="full">
+ <div class="lab rv" data-r="-1.2" data-x="18.55">Contre-jour · tournage</div>
+ <div class="hl rv" data-r="-1.0" data-x="3.3"><em>Ton</em> visage <em>est</em> noir<br><em>devant la fenêtre.</em></div>
+ <div class="hl rv" data-r="3.45" data-x="7.4"><em>La</em> caméra <em>expose</em><br><em>pour le</em> fond.</div>
+ <div class="hl rv" data-r="7.55" data-x="11.4"><em>Un</em> panneau blanc<br><em>renvoie la lumière.</em></div>
+ <div class="hl rv" data-r="11.55" data-x="15.3"><em>Ou</em> tourne-toi<br><em>vers la</em> fenêtre.</div>
+ <div class="hl rv" data-r="15.45" data-x="18.55"><em>Ou</em> assume<br><em>le</em> contre-jour.</div>
+ <svg id="sig" viewBox="60 95 430 330"><g fill="none" stroke="#F7F3F1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+ <path id="p1" d="M80 380C120 360 190 250 195 170C198 115 160 110 152 160C142 225 145 320 142 395C150 330 180 290 215 292C250 294 240 350 248 372C256 396 290 390 312 360C330 335 352 305 390 300C420 296 428 320 410 326"/>
+ <path id="p2" d="M392 300C352 300 330 335 335 362C340 392 385 398 440 360"/></g></svg>
+ <div class="hl rv" data-r="19.16" style="top:906px;text-align:center;font-size:84px;left:70px;right:70px">Tu veux apprendre<br>ce genre de <em>motion&nbsp;?</em></div>
+ <div class="pill" id="pill"><span class="rv" data-r="19.75">Envoie-moi « MOTION » en message</span></div>
+</div>
+<div id="light" class="full"></div>
+<canvas id="grain" class="full" width="540" height="960"></canvas>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],cl=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,k)=>a+(b-a)*k;
+const io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},ex=x=>{x=cl(x);return x==1?1:1-Math.pow(2,-10*x)};
+const sine=x=>{x=cl(x);return .5-.5*Math.cos(Math.PI*x)};
+const P=(t,a,d)=>(t-a)/d;let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const WH='#F7F3F1',BX='#5C0F1E';
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const mix=(a,b,k)=>{const A=hx(a),B=hx(b);return `rgb(${A.map((v,i)=>Math.round(lerp(v,B[i],k))).join(',')})`;};
+// ---------- temps-clés (source unique : exportés dans times.json) ----------
+const T={oh:.55,s2:3.45,meter:4.2,lock:4.6,pfff:5.0,s3:7.55,pin:7.7,pinE:8.6,hm:8.1,r1:8.6,r2:8.95,fill:9.1,fillE:9.9,lit:9.95,
+ s4:11.55,pout:11.5,poutE:12.1,orb:12.0,orbE:13.5,face:13.4,s5:15.45,back:15.5,backE:16.5,tadam:16.6,rim:16.6,end:18.55};
+T.hero=T.end+.11;T.land=T.end+1.46;const DUR=+(T.end+5.3).toFixed(2);
+window.TIMES=Object.assign({},T,{dur:DUR});
+// ---------- Point (yeux seulement, pas de bouche) ----------
+function eyesSVG(e,col,ink,look,ox,oy,sq,bk){const [lx,ly]=look||[0,0];const E=[[-34+ox,-12+oy],[34+ox,-12+oy]];let s='';
+ const pup=(x,y,r=12,dx=lx,dy=ly)=>`<circle cx="${x+dx*8}" cy="${y+dy*8}" r="${r}" fill="${col}"/><circle cx="${x+dx*8-r*.38}" cy="${y+dy*8-r*.38}" r="${r*.3}" fill="${ink}"/>`;
+ const ell=(x,y,rx=23,ry=28)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry*(1-sq*.6)}" fill="${ink}"/>`;
+ const brow=(x1,y1,x2,y2)=>`<path d="M${x1+ox} ${y1+oy} L${x2+ox} ${y2+oy}" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+ const lid=(x,y,k,c)=>`<path d="M${x-26} ${y-31} H${x+26} V${y-31+62*k} H${x-26}Z" fill="${c}"/>`;
+ if(bk>.92)return E.map(([x,y])=>`<path d="M${x-18} ${y} L${x+18} ${y}" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>`).join('');
+ switch(e){
+  case 'content': return E.map(([x,y])=>`<path d="M${x-17} ${y+6} Q${x} ${y-20} ${x+17} ${y+6}" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round"/>`).join('');
+  case 'surpris': s=E.map(([x,y])=>ell(x,y-3,24,31)+pup(x,y-3,8,lx*.5,ly*.5)).join('')+brow(-50,-62,-20,-66)+brow(20,-66,50,-62);break;
+  case 'concentre': s=E.map(([x,y])=>ell(x,y)+pup(x,y+4,11)+lid(x,y,.38,'url(#bp)')).join('')+brow(-52,-50,-18,-52)+brow(18,-52,52,-50);break;
+  case 'plisse': s=E.map(([x,y])=>ell(x,y)+pup(x,y+8,10)+lid(x,y,.52,'url(#bp)')).join('')+brow(-54,-40,-16,-30)+brow(16,-30,54,-40);break;
+  case 'ennuye': s=E.map(([x,y])=>ell(x,y)+pup(x,y+10,11,lx,0)+lid(x,y,.55,'url(#bp)')).join('')+brow(-52,-34,-18,-34)+brow(18,-34,52,-34);break;
+  default: s=E.map(([x,y])=>ell(x,y)+pup(x,y)).join('');
+ }
+ if(bk>0)s+=E.map(([x,y])=>`<rect x="${x-26}" y="${y-33}" width="52" height="${66*bk}" fill="url(#bp)"/>`).join('');
+ return s;}
+function pointSVG(o){const sq=o.sq||0,lc=o.limbCol||WH,sw=o.arm||0;
+ const L=d=>`<path d="${d}" fill="none" stroke="${lc}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="${o.limbs??1}"/>`;
+ let s=L('M-28 94 L-30 146 Q-31 155 -46 155')+L('M28 94 L30 146 Q31 155 46 155');
+ s+=L(`M-94 30 Q${-122-sw*4} ${58-sw*6} ${-110-sw*6} ${86-sw*10}`)+L(`M94 30 Q${122+sw*4} ${58-sw*6} ${110+sw*6} ${86-sw*10}`);
+ const rx=100*(1+sq),ry=100*(1-sq),cy=100*sq;
+ const body=o.img?`<image href="${o.img}" x="${-rx}" y="${cy-ry}" width="${2*rx}" height="${2*ry}" preserveAspectRatio="none"/>`:`<ellipse cx="0" cy="${cy}" rx="${rx}" ry="${ry}" fill="${WH}"/>`;
+ const gk=o.glyphK||0;const gl=gk>0?`<text x="112" y="-92" transform="translate(120 -110) scale(${lerp(.88,1,gk)}) translate(-120 110)" opacity="${gk.toFixed(3)}" style="font:700 80px BG;font-stretch:80%;paint-order:stroke;stroke:${BX};stroke-width:8px" fill="${WH}">${o.glyph}</text>`:'';
+ const lidg=o.img?`<defs><pattern id="bp" patternUnits="userSpaceOnUse" x="${-rx}" y="${cy-ry}" width="${2*rx}" height="${2*ry}"><image href="${o.img}" width="${2*rx}" height="${2*ry}" preserveAspectRatio="none"/></pattern></defs>`:`<defs><pattern id="bp" patternUnits="userSpaceOnUse" width="10" height="10"><rect width="10" height="10" fill="${WH}"/></pattern></defs>`;
+ return lidg+s+body+`<g opacity="${o.eyes??1}">${eyesSVG(o.e||'neutre',o.eyeCol||WH,o.ink||BX,o.look,0,100*sq,sq,o.blink||0)}</g>`+gl;}
+// ---------- caméra 3D ----------
+let CAM={};
+function camAt(t){const k=sine(P(t,0,T.end));return {p:(16+2*k)*Math.PI/180,D:1560-70*k,f:1300,cx:540,cy:1150,yaw:-.015+.03*Math.sin(2*Math.PI*t/17)};}
+function pr(X,Y,Z){const c=CAM,cy_=Math.cos(c.yaw),sy=Math.sin(c.yaw);const x=X*cy_-Z*sy,z=X*sy+Z*cy_;
+ const cp=Math.cos(c.p),sp=Math.sin(c.p);const py=Y-c.D*sp,pz=z+c.D*cp;const yu=py*cp+pz*sp,zf=-py*sp+pz*cp;const s=c.f/zf;return [c.cx+x*s,c.cy-yu*s,s,zf];}
+const poly=pts=>'M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+'Z';
+// ---------- monde ----------
+const MSP=1.25,RW=100*MSP,PCW=155*MSP,WZ=450;
+// ---------- la lumière : d'où vient la fenêtre (angle autour de Point : 0 = derrière, 90 = côté, 180 = face) ----------
+function lightAt(t){
+ let phi=0,el=.25,K=1.6,amb=.035,fill=0;
+ amb=lerp(.035,.012,sine(P(t,T.lock,.8)));                          // la caméra cale l'expo sur la fenêtre : le visage plonge
+ fill=sine(P(t,T.fill,T.fillE-T.fill))*(1-sine(P(t,T.pout,T.poutE-T.pout)));  // le panneau blanc renvoie la lumière
+ amb=lerp(amb,.06,fill);
+ const o1=io(P(t,T.orb,T.orbE-T.orb)),o2=io(P(t,T.back,T.backE-T.back));
+ phi=lerp(lerp(0,180,o1),50,o2);el=lerp(.25,.6,o2);K=lerp(1.6,3.2,o2);
+ amb=lerp(amb,.09,o1*(1-o2));amb=lerp(amb,.02,o2);
+ // à la fin, Point sort dans la lumière (il devient blanc cassé)
+ const f=sine(P(t,T.end-.1,.6));phi=lerp(phi,180,f);amb=lerp(amb,.25,f);
+ return {phi,el,K,amb,fill};}
+function lightVecs(L){ // directions en repère vue (x droite, y haut, z vers la caméra) + poids
+ const a=L.phi*Math.PI/180,V=[];
+ for(const d of [-.14,0,.14]){const b=a+d;const v=[-Math.sin(b),L.el,-Math.cos(b)],n=Math.hypot(...v);V.push([v[0]/n,v[1]/n,v[2]/n,L.K/3]);}
+ if(L.fill>0){const v=[-.55,.05,.83],n=Math.hypot(...v);V.push([v[0]/n,v[1]/n,v[2]/n,.75*L.fill]);}
+ return V;}
+// ---------- sphère éclairée (rendu par pixel) ----------
+const SZ=230,sc=document.createElement('canvas');sc.width=sc.height=SZ;const sx=sc.getContext('2d'),sim=sx.createImageData(SZ,SZ);
+const DK=[34,4,11],LT=[247,243,241];
+function shade(V,amb,wrap){const d=sim.data,R=SZ/2-1,N=V.length;
+ for(let j=0;j<SZ;j++)for(let i=0;i<SZ;i++){const nx=(i+.5-SZ/2)/R,ny=(SZ/2-j-.5)/R,r2=nx*nx+ny*ny,o=(j*SZ+i)*4;
+  if(r2>1.02){d[o+3]=0;continue}const nz=Math.sqrt(Math.max(0,1-r2));let acc=0;
+  for(let q=0;q<N;q++){const v=V[q],nd=nx*v[0]+ny*v[1]+nz*v[2];acc+=v[3]*Math.max(0,(nd+wrap)/(1+wrap));}
+  const I=amb+acc;const vv=1-Math.exp(-1.4*I),g=Math.pow(cl(vv/.8),1.25);
+  d[o]=lerp(DK[0],LT[0],g);d[o+1]=lerp(DK[1],LT[1],g);d[o+2]=lerp(DK[2],LT[2],g);d[o+3]=255*cl((1.02-Math.sqrt(r2))*R*.5);}
+ sx.putImageData(sim,0,0);return sc.toDataURL('image/png');}
+function lumG(V,amb,wrap,nx,ny){const nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));let acc=0;V.forEach(v=>acc+=v[3]*Math.max(0,(nx*v[0]+ny*v[1]+nz*v[2]+wrap)/(1+wrap)));
+ return Math.pow(cl((1-Math.exp(-1.4*(amb+acc)))/.8),1.25);}
+const gcol=g=>`rgb(${lerp(DK[0],LT[0],g)|0},${lerp(DK[1],LT[1],g)|0},${lerp(DK[2],LT[2],g)|0})`;
+// ---------- texte : apparition mot à mot ----------
+const W=[];$$('.rv').forEach(el=>{const a=+el.dataset.r;let i=0;
+ const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType==3){const f=document.createDocumentFragment();c.textContent.split(/( )/).forEach(p=>{if(p==' '){f.append(' ');return}if(!p)return;const s=document.createElement('span');s.className='wd';s.textContent=p;f.append(s);W.push([s,a+0.075*i++,el]);});c.replaceWith(f);}else walk(c);});};walk(el);});
+const LABS=$$('.lab').map(e=>[e,+e.dataset.r]);const X=$$('[data-x]').map(e=>[e,+e.dataset.x,+(e.dataset.r||0)]);
+// ---------- vie : clignements ----------
+const BL=[1.9,3.9,6.3,9.0,11.0,12.9,14.6,17.5];
+function blinkAt(t){let k=0;BL.forEach(b=>{const d=(t-b)/.09;if(d>-1&&d<1.6)k=Math.max(k,d<0?1+d:Math.max(0,1-(d)/1.6))});return k;}
+// ---------- décor : mur, fenêtre, sol ----------
+const fl=$('#floor').getContext('2d'),gw=$('#glow').getContext('2d'),mo=$('#motes').getContext('2d');
+const MOTES=[];for(let i=0;i<36;i++)MOTES.push([lerp(-800,800,rnd()),lerp(20,620,rnd()),lerp(-700,420,rnd()),rnd()]);
+function pool(cx,cz,R,a){const l=pr(cx-R,0,cz),r=pr(cx+R,0,cz),n=pr(cx,0,cz-R),f=pr(cx,0,cz+R);
+ const rx=(r[0]-l[0])/2,ry=Math.max(4,Math.abs(n[1]-f[1])/2),mx=(l[0]+r[0])/2,my=(n[1]+f[1])/2;
+ fl.save();fl.translate(mx,my);fl.scale(1,ry/rx);const g=fl.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,`rgba(255,232,238,${a})`);g.addColorStop(1,'rgba(255,232,238,0)');fl.fillStyle=g;fl.beginPath();fl.arc(0,0,rx,0,7);fl.fill();fl.restore();}
+const quad=(pts)=>{fl.beginPath();pts.forEach((p,i)=>i?fl.lineTo(p[0],p[1]):fl.moveTo(p[0],p[1]));fl.closePath();};
+const WIN={x0:-310,x1:310,y0:40,y1:640};
+function winPanes(wx){const m=26,{x0,x1,y0,y1}=WIN,xm=(x0+x1)/2,ym=340;   // 4 carreaux séparés par la croisée
+ return [[x0+m,xm-m/2,ym+m/2,y1-m],[xm+m/2,x1-m,ym+m/2,y1-m],[x0+m,xm-m/2,y0+m,ym-m/2],[xm+m/2,x1-m,y0+m,ym-m/2]].map(([a,b,c,d])=>[pr(a+wx,c,WZ),pr(b+wx,c,WZ),pr(b+wx,d,WZ),pr(a+wx,d,WZ)]);}
+function winGeom(L){const ph=Math.min(L.phi,90)*Math.PI/180;return {wx:-900*Math.pow(Math.sin(ph),2),wa:cl((100-L.phi)/30)};}
+function drawSet(t,alpha,L){fl.clearRect(0,0,1080,1920);if(alpha<=0)return;fl.globalAlpha=alpha;
+ const {wx,wa}=winGeom(L);
+ // mur du fond (un peu plus sombre que le sol)
+ const b0=pr(-2600,0,WZ),b1=pr(2600,0,WZ);
+ fl.fillStyle='rgba(30,3,9,.22)';quad([[b0[0],b0[1]],[b1[0],b1[1]],[b1[0],-10],[b0[0],-10]]);fl.fill();
+ fl.strokeStyle='rgba(247,243,241,.12)';fl.lineWidth=2;fl.beginPath();fl.moveTo(b0[0],b0[1]);fl.lineTo(b1[0],b1[1]);fl.stroke();
+ // la lumière de face dessine la fenêtre sur le mur (et l'ombre de Point)
+ const pA=cl((L.phi-110)/50)*alpha;
+ if(pA>0){const off=170;fl.save();fl.globalAlpha=pA*.13;fl.fillStyle='#F7F3F1';fl.filter='blur(6px)';
+  winPanes(0).forEach(q=>{quad(q.map(p=>[p[0]+off*.62,p[1]-12]));fl.fill();});fl.restore();
+  const c=pr(28,PCW+10,WZ),r=pr(28+RW*1.35,PCW+10,WZ);fl.save();fl.globalAlpha=pA*.55;fl.filter='blur(14px)';fl.fillStyle='rgba(30,3,9,.5)';fl.beginPath();fl.arc(c[0]+off*.62,c[1]-12,r[0]-c[0],0,7);fl.fill();fl.restore();}
+ // flaque de lumière de la fenêtre sur le sol
+ pool(0,0,800,.04);if(wa>0)pool(wx*.8,160,560,.12*wa);
+ if(L.phi>120)pool(0,-260,620,.09*cl((L.phi-120)/50));
+ // grille de points au sol
+ fl.fillStyle='#F7F3F1';
+ for(let X=-1050;X<=1050;X+=75)for(let Z=-900;Z<=WZ-20;Z+=75){const p=pr(X,0,Z);if(p[3]<80)continue;
+  const fog=cl(1-(Z+300)/1500)*cl(1-Math.abs(X)/1120),a=.20*fog*fog;if(a<.01)continue;fl.globalAlpha=alpha*a;fl.beginPath();fl.arc(p[0],p[1],Math.max(.8,2.4*p[2]),0,7);fl.fill();}
+ fl.globalAlpha=alpha;
+ // la fenêtre : cadre + croisée + 4 carreaux blanc cassé
+ if(wa>0){const {x0,x1,y0,y1}=WIN;const fr=[pr(x0-18+wx,y0-18,WZ),pr(x1+18+wx,y0-18,WZ),pr(x1+18+wx,y1+18,WZ),pr(x0-18+wx,y1+18,WZ)];
+  fl.save();fl.globalAlpha=alpha*wa;fl.fillStyle='rgba(30,3,9,.55)';quad(fr);fl.fill();
+  fl.fillStyle='#F7F3F1';winPanes(wx).forEach(q=>{quad(q);fl.fill();});
+  // rebord
+  const s0=pr(x0-40+wx,y0-18,WZ-26),s1=pr(x1+40+wx,y0-18,WZ-26),s2=pr(x1+40+wx,y0-34,WZ-26),s3=pr(x0-40+wx,y0-34,WZ-26);fl.fillStyle='rgba(247,243,241,.30)';quad([s0,s1,s2,s3]);fl.fill();
+  fl.restore();}
+ // ombre de Point au sol : opposée à la fenêtre
+ const a=L.phi*Math.PI/180,dx=Math.sin(a),dz=-Math.cos(a);
+ const c=pr(0,0,0),sh=pr(dx*110,0,dz*110);fl.save();
+ const g=fl.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(30,3,9,.55)');g.addColorStop(1,'rgba(30,3,9,0)');
+ fl.translate((c[0]+sh[0])/2,(c[1]+sh[1])/2);fl.rotate(Math.atan2(sh[1]-c[1],sh[0]-c[0]));fl.scale(Math.hypot(sh[0]-c[0],sh[1]-c[1])/2+90,40);
+ fl.fillStyle=g;fl.globalAlpha=alpha*.9;fl.beginPath();fl.arc(0,0,1,0,7);fl.fill();fl.restore();
+ fl.globalAlpha=1;
+ // halo de la fenêtre (le fond « brûle »)
+ gw.clearRect(0,0,1080,1920);if(wa>0){const m=pr(wx,340,WZ),R=520*m[2];const gg=gw.createRadialGradient(m[0],m[1],R*.35,m[0],m[1],R*1.25);
+  gg.addColorStop(0,`rgba(255,240,244,${(.34*wa*alpha).toFixed(3)})`);gg.addColorStop(1,'rgba(255,240,244,0)');gw.fillStyle=gg;gw.beginPath();gw.arc(m[0],m[1],R*1.25,0,7);gw.fill();}
+ return {wx,wa};}
+function drawMotes(t,alpha){mo.clearRect(0,0,1080,1920);if(alpha<=0)return;
+ MOTES.forEach(([x,y,z,r],i)=>{const yy=y+((t*12*(.5+r))%600),xx=x+Math.sin(t*.3+i)*30;const p=pr(xx,(yy%660)+10,z);if(p[3]<60)return;
+  const rad=(1.2+3.5*r)*p[2]*1.4,a=alpha*(.08+.14*r)*cl(1-Math.abs(p[1]-900)/1100);
+  const g=mo.createRadialGradient(p[0],p[1],0,p[0],p[1],rad*2.2);g.addColorStop(0,`rgba(247,243,241,${a})`);g.addColorStop(1,'rgba(247,243,241,0)');mo.fillStyle=g;mo.beginPath();mo.arc(p[0],p[1],rad*2.2,0,7);mo.fill();});}
+// ---------- le réflecteur (panneau blanc sur pied) ----------
+const PNL={x:-300,z:-230,w:250,h:330,y:60,rot:-38};
+function panelAt(t){const k=io(P(t,T.pin,T.pinE-T.pin)),o=io(P(t,T.pout,T.poutE-T.pout));return {dx:lerp(-900,0,k)-900*o,a:cl(k*3)*(1-o)};}
+function panelPts(dx){const r=PNL.rot*Math.PI/180,c=Math.cos(r),s=Math.sin(r),hw=PNL.w/2;
+ const at=(u,y)=>pr(PNL.x+dx+u*c,y,PNL.z+u*s);return {q:[at(-hw,PNL.y),at(hw,PNL.y),at(hw,PNL.y+PNL.h),at(-hw,PNL.y+PNL.h)],c:pr(PNL.x+dx,PNL.y+PNL.h*.55,PNL.z),foot:pr(PNL.x+dx,0,PNL.z),mid:pr(PNL.x+dx,PNL.y,PNL.z)};}
+// ---------- grain + signature ----------
+const g=$('#grain').getContext('2d'),img=g.createImageData(540,960);
+const L1=$('#p1').getTotalLength(),L2=$('#p2').getTotalLength();$('#p1').style.strokeDasharray=L1;$('#p2').style.strokeDasharray=L2;
+const SIG={x:340+(470-60)*400/430,y:556+(400-95)*400/430,r:9*400/430};
+const mono=(x,y,txt,op,anc='middle',fs=26)=>op<=0.001?'':`<text class="mono" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anc}" opacity="${op.toFixed(3)}" style="font-size:${fs}px">${txt}</text>`;
+const win=(t,a,b,f=.35)=>sine(P(t,a,f))*(1-sine(P(t,b,f)));
+const ff=v=>String(v).padStart(2,'0');
+function tcStr(sec){const fr=Math.floor(sec*25+1e-6);const S=Math.floor(fr/25);return `${ff(Math.floor(S/3600))}:${ff(Math.floor(S/60)%60)}:${ff(S%60)}:${ff(fr%25)}`;}
+// ---------- HUD du viseur ----------
+function hudSVG(t,a){if(a<=0)return '';const rec=.55+.45*Math.cos(2*Math.PI*t/1.6);
+ const x0=150,x1=930,y0=598,y1=1250;
+ return `<g opacity="${a.toFixed(3)}"><g fill="none" stroke="${WH}" stroke-width="3" opacity=".5"><path d="M${x0} ${y0+30}V${y0}H${x0+30}M${x1-30} ${y0}H${x1}V${y0+30}M${x0} ${y1-30}V${y1}H${x0+30}M${x1-30} ${y1}H${x1}V${y1-30}"/></g>
+ <circle cx="${x1-108}" cy="${y0+37}" r="7" fill="${WH}" opacity="${rec.toFixed(3)}"/>${mono(x1-24,y0+46,'REC',.85,'end')}
+ ${mono(x1-24,y1-22,tcStr(512+t),.75,'end')}</g>`;}
+// ---------- vue de dessus : la fenêtre tourne autour de Point ----------
+function mapSVG(t,L){const a=win(t,T.orb-.3,T.s5+.2,.4);if(a<=0)return '';const C=[790,782],ph=L.phi*Math.PI/180;
+ const wxy=[C[0]-82*Math.sin(ph),C[1]-82*Math.cos(ph)],cam=[C[0],C[1]+56];
+ let s=`<g opacity="${a.toFixed(3)}"><rect x="664" y="668" width="252" height="262" rx="18" fill="rgba(30,3,9,.42)"/>`;
+ s+=`<circle cx="${C[0]}" cy="${C[1]}" r="82" fill="none" stroke="${WH}" stroke-width="2" opacity=".25" stroke-dasharray="4 8"/>`;
+ // rayon de lumière fenêtre -> sujet
+ const e=[lerp(wxy[0],C[0],.78),lerp(wxy[1],C[1],.78)];
+ s+=`<path d="M${wxy[0].toFixed(1)} ${wxy[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}" stroke="${WH}" stroke-width="3" stroke-dasharray="6 7" opacity=".8"/>`;
+ // la fenêtre (barre épaisse, perpendiculaire au rayon)
+ s+=`<g transform="translate(${wxy[0].toFixed(1)} ${wxy[1].toFixed(1)}) rotate(${(-L.phi).toFixed(1)})"><rect x="-34" y="-7" width="68" height="14" rx="3" fill="${WH}"/></g>`;
+ // le sujet (repère de visée)
+ s+=`<circle cx="${C[0]}" cy="${C[1]}" r="11" fill="none" stroke="${WH}" stroke-width="2.5"/><path d="M${C[0]-18} ${C[1]}h36M${C[0]} ${C[1]-18}v36" stroke="${WH}" stroke-width="2" opacity=".6"/>`;
+ // la caméra
+ s+=`<g transform="translate(${cam[0]} ${cam[1]})"><rect x="-17" y="0" width="34" height="22" rx="5" fill="none" stroke="${WH}" stroke-width="2.5"/><path d="M-9 0L-13 -12H13L9 0Z" fill="none" stroke="${WH}" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+ s+=mono(C[0],C[1]+136,'DE FACE',win(t,T.face,T.s5+.1,.35),'middle',27);
+ return s+'</g>';}
+window.render=function(t){
+ seed=1+Math.floor(t*30)*7919;for(let i=0;i<img.data.length;i+=4){const v=rnd()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}g.putImageData(img,0,0);
+ CAM=camAt(t);
+ const outK=sine(P(t,T.end,.8)),stA=1-outK;
+ // ---- texte ----
+ W.forEach(([s,a])=>{const k=ex(P(t,a,1.0));s.style.opacity=cl(P(t,a,.5));s.style.transform=`translateY(${(1-k)*36}px)`;s.style.filter=k<.995?`blur(${(1-k)*14}px)`:'none';});
+ LABS.forEach(([e,a])=>e.style.setProperty('--k',io(P(t,a+.1,1.2))));
+ X.forEach(([e,a])=>{const o=sine(P(t,a,.6));e.style.opacity=1-o;e.style.filter=o>0&&o<1?`blur(${o*12}px)`:'none';e.style.transform=`translateY(${-o*28}px)`;e.style.visibility=o>=1?'hidden':'visible';});
+ // ---- lumière + décor ----
+ const L=lightAt(t),V=lightVecs(L),wrap=.12;
+ const WG=drawSet(t,stA,L);drawMotes(t,stA);
+ // ---- réflecteur ----
+ const pn=panelAt(t);let ps='',rs='',lb='';
+ if(pn.a>0&&stA>0){const G=panelPts(pn.dx);const lit=lerp(.82,1,sine(P(t,T.r1,.6)));
+  ps=`<g opacity="${(pn.a*stA).toFixed(3)}"><path d="M${G.foot[0].toFixed(1)} ${G.foot[1].toFixed(1)}L${G.mid[0].toFixed(1)} ${G.mid[1].toFixed(1)}" stroke="${WH}" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+  <path d="M${(G.foot[0]-34).toFixed(1)} ${(G.foot[1]+6).toFixed(1)}L${G.foot[0].toFixed(1)} ${G.foot[1].toFixed(1)}L${(G.foot[0]+34).toFixed(1)} ${(G.foot[1]+6).toFixed(1)}" fill="none" stroke="${WH}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>
+  <path d="${poly(G.q)}" fill="${WH}" opacity="${lit.toFixed(3)}" stroke="${WH}" stroke-width="3" stroke-linejoin="round"/></g>`;
+  // rayons : fenêtre -> panneau -> visage
+  const wm=pr(WG.wx-120,330,WZ),pc=G.c,fc=pr(-RW*.55,PCW+10,-RW*.6);
+  const ray=(A,B,k,op)=>{if(k<=0||op<=0)return '';const e=[lerp(A[0],B[0],k),lerp(A[1],B[1],k)];
+   return `<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)}L${e[0].toFixed(1)} ${e[1].toFixed(1)}" stroke="${WH}" stroke-width="3" stroke-dasharray="8 10" stroke-linecap="round" opacity="${op.toFixed(3)}"/>`+(k>.97?`<circle cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="6" fill="${WH}" opacity="${op.toFixed(3)}"/>`:'');};
+  const ra=win(t,T.r1,T.pout,.35)*stA;
+  rs+=ray(wm,pc,ex(P(t,T.r1,.8)),.85*ra)+ray(pc,fc,ex(P(t,T.r2,.8)),.85*ra);
+  lb+=mono(Math.max(250,G.foot[0]),G.foot[1]+40,'RÉFLECTEUR',win(t,T.pinE-.2,T.s4-.2,.35)*stA,'middle',27);}
+ $('#panel').innerHTML=ps;$('#rays').innerHTML=rs;
+ // ---- mesure d'exposition sur la fenêtre (le fond) ----
+ const mA=win(t,T.meter,T.s3-.25,.35)*stA;
+ if(mA>0){const {x0,x1,y0,y1}=WIN,q=[pr(x0+WG.wx-6,y1+6,WZ),pr(x1+WG.wx+6,y0-6,WZ)];const lock=sine(P(t,T.lock,.5));const pad=lerp(26,0,lock);
+  const X0=q[0][0]-pad,Y0=q[0][1]-pad,X1=q[1][0]+pad,Y1=q[1][1]+pad,c=34;
+  lb+=`<g opacity="${mA.toFixed(3)}" fill="none" stroke="${WH}" stroke-width="4" stroke-linecap="round" style="paint-order:stroke"><path d="M${X0} ${Y0+c}V${Y0}H${X0+c}M${X1-c} ${Y0}H${X1}V${Y0+c}M${X0} ${Y1-c}V${Y1}H${X0+c}M${X1-c} ${Y1}H${X1}V${Y1-c}" stroke="${BX}" stroke-width="10" opacity=".6"/><path d="M${X0} ${Y0+c}V${Y0}H${X0+c}M${X1-c} ${Y0}H${X1}V${Y0+c}M${X0} ${Y1-c}V${Y1}H${X0+c}M${X1-c} ${Y1}H${X1}V${Y1-c}"/></g>`;
+  lb+=mono((X0+X1)/2,Y0-20,'EXPOSITION : FOND',mA*cl(P(t,T.meter+.1,.3)),'middle',27);}
+ // ---- Point : le cobaye ----
+ const pp=pr(0,0,0),s0=pp[2]*MSP;const br=Math.sin(t*2.1)*.012;
+ const PX=(()=>{
+  if(t>=T.rim)return {e:'content',look:[-.5,-.3]};
+  if(t>=T.back)return {e:'neutre',look:[-.8,-.2]};
+  if(t>=T.orbE-.2)return {e:'content'};
+  if(t>=T.orb)return {e:'neutre',look:[-Math.sin(L.phi*Math.PI/180)*.9,-.1]};
+  if(t>=T.lit)return {e:'content'};
+  if(t>=T.r2)return {e:'neutre',look:[-.8,.1]};
+  if(t>=T.hm)return {e:'concentre',look:[-.85,.2]};
+  if(t>=T.pfff)return {e:'ennuye',look:[.2,.6]};
+  if(t>=T.meter)return {e:'concentre',look:[.2,-.9]};
+  if(t>=T.oh)return {e:'surpris',look:[.3,-.9],glyph:'?',glyphK:1-sine(P(t,2.6,.4))};
+  return {e:'plisse',look:[0,-.4],glyph:'?',glyphK:1};})();
+ const jump=Math.sin(Math.PI*cl(P(t,T.oh,.3)))*.06+Math.sin(Math.PI*cl(P(t,T.tadam,.3)))*.05+Math.sin(Math.PI*cl(P(t,T.lit,.3)))*.04;
+ const bk=PX.e=='content'?0:blinkAt(t);
+ const body=shade(V,L.amb,wrap),gF=lumG(V,L.amb,wrap,0,-.1),gL=lumG(V,L.amb,wrap,0,-.7);
+ const ink=mix('#D9C8CB',BX,cl(gF*1.25)),eyeCol=gcol(gF),limb=mix(gcol(gL),'#F7F3F1',.12*(1-gL));
+ const hk=t<T.hero?0:io(P(t,T.hero,T.land-T.hero));
+ if(hk<=0){$('#ptg').innerHTML=`<g transform="translate(${pp[0].toFixed(1)} ${pp[1].toFixed(1)}) scale(${s0.toFixed(4)}) translate(0 -155)">${pointSVG(Object.assign({img:body,limbCol:limb,ink,eyeCol,sq:br-jump,blink:bk,arm:Math.sin(t*1.3)*.5+(t>T.tadam?1.2*Math.sin(Math.PI*cl(P(t,T.tadam,.9))):0)},PX))}</g>`;$('#hero').innerHTML='';}
+ else{$('#ptg').innerHTML='';const k=hk;const ex_=lerp(pp[0],SIG.x,k),ey_=lerp(pp[1]-155*s0,SIG.y,k)-Math.sin(Math.PI*k)*80,sc_=lerp(s0,SIG.r/100,k);
+  const ant=Math.sin(Math.PI*cl(P(t,T.hero,.3)))*.05;
+  $('#hero').innerHTML=t<T.land?`<g transform="translate(${ex_.toFixed(1)} ${ey_.toFixed(1)}) scale(${sc_.toFixed(4)})">${pointSVG({img:k<.5?body:null,limbCol:WH,e:'content',sq:ant,limbs:1-cl((k-.3)*2.2),eyes:1-cl((k-.55)*2.5)})}</g>`:'';}
+ // ---- étiquettes ----
+ const PT=[pp[0],pp[1]-155*s0],PR=RW*s0;
+ const fA=win(t,T.pfff-.1,T.s3-.25,.35)*stA;
+ if(fA>0)lb+=`<path d="M${PT[0]} ${pp[1]+12}V${pp[1]+32}" stroke="${WH}" stroke-width="2.5" opacity="${(fA*.8).toFixed(3)}"/>`+mono(470,pp[1]+64,'VISAGE : TROP SOMBRE',fA,'middle',27);
+ const rA=win(t,T.rim,T.end-.05,.35)*stA;
+ if(rA>0){const a0=[PT[0]-PR*.72,PT[1]-PR*.72],a1=[PT[0]-PR*1.3,PT[1]-PR*1.45];
+  lb+=`<path d="M${a0[0].toFixed(1)} ${a0[1].toFixed(1)}L${a1[0].toFixed(1)} ${a1[1].toFixed(1)}H${(a1[0]-40).toFixed(1)}" fill="none" stroke="${WH}" stroke-width="2.5" opacity="${(rA*.85).toFixed(3)}"/><circle cx="${a0[0].toFixed(1)}" cy="${a0[1].toFixed(1)}" r="6" fill="${WH}" opacity="${rA.toFixed(3)}"/>`+mono(a1[0]-48,a1[1]+9,'LISERÉ LUMINEUX',rA,'end',27);}
+ $('#labs').innerHTML=lb;
+ $('#hud').innerHTML=hudSVG(t,stA);$('#map').innerHTML=mapSVG(t,L);
+ // ---- signature + CTA ----
+ $('#p1').style.strokeDashoffset=L1*(1-io(P(t,T.end+.28,.95)));$('#p2').style.strokeDashoffset=L2*(1-io(P(t,T.end+1.04,.36)));
+ const ld=P(t,T.land,.5);$('#sigdot').setAttribute('cx',SIG.x);$('#sigdot').setAttribute('cy',SIG.y);$('#sigdot').setAttribute('r',t>=T.land?SIG.r*(1+.35*Math.sin(Math.PI*cl(ld))*(1-cl(ld))):0);
+ const pk=ex(P(t,T.end+1.2,1));$('#pill').style.opacity=pk;$('#pill').style.borderColor=`rgba(247,243,241,${.6*pk})`;$('#pill').style.transform=`translateX(-50%) translateY(${(1-pk)*12}px)`;
+};
+window.render(0);
+</script></body></html>
