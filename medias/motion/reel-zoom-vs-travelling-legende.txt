@@ -1,0 +1,15 @@
+Ton zoom n'est pas un travelling.
+
+Le zoom change la focale : la caméra ne bouge pas, tout le cadre grossit pareil. Le sujet et le fond gardent le même rapport de taille, la perspective ne change pas.
+
+Le travelling avant déplace la caméra vers le sujet : le sujet grossit plus vite que le fond (parallaxe). La perspective change et on a la sensation d'avancer dans l'espace. C'est pour ça qu'il paraît plus immersif.
+
+Bonus : combine les deux en sens inverse (la caméra recule pendant que tu zoomes, ou l'inverse) et tu obtiens l'effet vertigo, le « dolly zoom » : le sujet garde sa taille, le fond s'étire.
+
+Enregistre ce post pour ton prochain tournage, et partage-le à la personne qui zoome au lieu d'avancer.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#tournage #montagevideo #cinema #astucevideo #motiondesign
+
+Texte alternatif : animation sur fond bordeaux. Deux cadres côte à côte filment Point, une mascotte ronde, devant des arbres et des montagnes. À gauche, « ZOOM » : la caméra reste fixe, Point et le fond grossissent tous deux de deux fois. À droite, « TRAVELLING » : la caméra avance, Point grossit de deux fois mais le fond à peine. Une vue de dessus montre la caméra fixe et la caméra qui avance. Puis les deux cadres fusionnent pour un dolly zoom : Point garde sa taille pendant que le fond s'étire. Fin : « Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message » et la signature hc.
