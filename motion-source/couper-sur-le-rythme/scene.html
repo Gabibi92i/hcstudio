@@ -1,0 +1,287 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BG;src:url(fonts/Bricolage.ttf);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:GM;src:url(fonts/GeistMono.ttf);font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;background:#5C0F1E;overflow:hidden;position:relative;font-family:BG;color:#F7F3F1}
+.full{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#light{pointer-events:none;background:radial-gradient(90% 46% at 50% 42%,rgba(255,228,236,.09),transparent 70%),radial-gradient(150% 95% at 50% 46%,transparent 58%,rgba(46,7,15,.34))}
+#grain{opacity:.05;mix-blend-mode:overlay}
+.lab{position:absolute;left:96px;top:288px;font:400 27px GM;letter-spacing:.16em;text-transform:uppercase;opacity:.92;white-space:nowrap}
+.lab:after{content:"";position:absolute;left:0;top:48px;width:888px;height:2px;background:currentColor;opacity:.24;transform-origin:0 0;transform:scaleX(var(--k,0))}
+.hl{position:absolute;left:96px;right:96px;top:362px;font:700 96px/1.02 BG;font-stretch:80%;letter-spacing:-.025em}
+.hl em{font-style:normal;font-weight:300}
+.wd{display:inline-block;will-change:transform,filter,opacity}
+#card{position:absolute;left:148px;top:620px;width:784px;height:400px;border-radius:22px;background:#F7F3F1;overflow:hidden;box-shadow:0 26px 54px rgba(30,3,9,.38)}
+#card svg{position:absolute;left:0;top:0;width:784px;height:400px}
+#tl{position:absolute;left:0;top:0}
+#sig{position:absolute;left:340px;top:556px;width:400px}
+.pill{position:absolute;left:50%;transform:translateX(-50%);top:1112px;white-space:nowrap;border:2px solid rgba(247,243,241,0);border-radius:999px;padding:24px 46px;font:600 48px BG;font-stretch:85%;opacity:0}
+</style></head><body>
+<canvas id="floor" class="full" width="1080" height="1920"></canvas>
+<canvas id="motes" class="full" width="1080" height="1920"></canvas>
+<div id="card"><svg id="cv" viewBox="0 0 784 400"></svg></div>
+<svg id="tl" class="full" viewBox="0 0 1080 1920"><defs><clipPath id="tlc"><rect x="156" y="1050" width="768" height="200"/></clipPath></defs><g id="tlg"></g></svg>
+<svg id="actors" class="full" viewBox="0 0 1080 1920"><defs><clipPath id="cc"><rect id="ccr" rx="22"/></clipPath></defs><g id="ptw"><g id="pt"></g></g><circle id="sigdot" r="0" fill="#F7F3F1"/><g id="ov"></g></svg>
+<div id="txt" class="full">
+ <div class="lab rv" data-r="-1.6" data-x="18.3">Couper sur le rythme · montage</div>
+ <div class="hl rv" data-r="-1.45" data-x="2.95">Tes coupes tombent<br><em>à côté de la musique.</em></div>
+ <div class="hl rv" data-r="3.0" data-x="8.9">Pose des marqueurs,<br><em>coupe dessus.</em></div>
+ <div class="hl rv" data-r="9.0" data-x="13.6">Tous les 2 ou 4&nbsp;temps&nbsp;:<br><em>plus calme.</em></div>
+ <div class="hl rv" data-r="13.7" data-x="18.3">Gros changement&nbsp;?<br><em>Sur le «&nbsp;1&nbsp;» ou le drop.</em></div>
+ <svg id="sig" viewBox="60 95 430 330"><g fill="none" stroke="#F7F3F1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+ <path id="p1" d="M80 380C120 360 190 250 195 170C198 115 160 110 152 160C142 225 145 320 142 395C150 330 180 290 215 292C250 294 240 350 248 372C256 396 290 390 312 360C330 335 352 305 390 300C420 296 428 320 410 326"/>
+ <path id="p2" d="M392 300C352 300 330 335 335 362C340 392 385 398 440 360"/></g></svg>
+ <div class="hl rv" data-r="18.91" style="top:906px;text-align:center;font-size:84px;left:70px;right:70px">Tu veux apprendre<br>ce genre de <em>motion&nbsp;?</em></div>
+ <div class="pill" id="pill"><span class="rv" data-r="19.5">Envoie-moi « MOTION » en message</span></div>
+</div>
+<div id="light" class="full"></div>
+<canvas id="grain" class="full" width="540" height="960"></canvas>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],cl=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,k)=>a+(b-a)*k;
+const io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},ex=x=>{x=cl(x);return x==1?1:1-Math.pow(2,-10*x)};
+const sine=x=>{x=cl(x);return .5-.5*Math.cos(Math.PI*x)};
+const P=(t,a,d)=>(t-a)/d;let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const WH='#F7F3F1',BX='#5C0F1E';
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const mix=(a,b,k)=>{const A=hx(a),B=hx(b);return `rgb(${A.map((v,i)=>Math.round(lerp(v,B[i],k))).join(',')})`;};
+const SH={circle:{hw:94,ey:-12},square:{hw:92,ey:-16}};
+function eyesSVG(e,col,ink,look,ox,oy,sq,bk){const [lx,ly]=look||[0,0];const E=[[-34+ox,-12+oy],[34+ox,-12+oy]];let s='';
+ const pup=(x,y,r=12,dx=lx,dy=ly)=>`<circle cx="${x+dx*8}" cy="${y+dy*8}" r="${r}" fill="${col}"/><circle cx="${x+dx*8-r*.38}" cy="${y+dy*8-r*.38}" r="${r*.3}" fill="${ink}"/>`;
+ const ell=(x,y,rx=23,ry=28)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry*(1-sq*.6)}" fill="${ink}"/>`;
+ const brow=(x1,y1,x2,y2)=>`<path d="M${x1+ox} ${y1+oy} L${x2+ox} ${y2+oy}" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+ const lid=(x,y,k)=>`<rect x="${x-25}" y="${y-31}" width="50" height="${62*k}" fill="${col}"/>`;
+ if(bk>.92)return E.map(([x,y])=>`<path d="M${x-18} ${y} L${x+18} ${y}" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>`).join('');
+ switch(e){
+  case 'content': return E.map(([x,y])=>`<path d="M${x-17} ${y+6} Q${x} ${y-20} ${x+17} ${y+6}" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round"/>`).join('');
+  case 'surpris': s=E.map(([x,y])=>ell(x,y-3,24,31)+pup(x,y-3,8,lx*.5,ly*.5)).join('')+brow(-50,-62,-20,-66)+brow(20,-66,50,-62);break;
+  case 'concentre': s=E.map(([x,y])=>ell(x,y)+pup(x,y+4,11)+lid(x,y,.38)).join('')+brow(-52,-50,-18,-52)+brow(18,-52,52,-50);break;
+  case 'ennuye': s=E.map(([x,y])=>ell(x,y)+pup(x,y+10,11,lx,0)+lid(x,y,.55)).join('')+brow(-52,-34,-18,-34)+brow(18,-34,52,-34);break;
+  default: s=E.map(([x,y])=>ell(x,y)+pup(x,y)).join('');
+ }
+ if(bk>0)s+=E.map(([x,y])=>`<rect x="${x-26}" y="${y-33}" width="52" height="${66*bk}" fill="${col}"/>`).join('');
+ return s;}
+function chr(o){const col=o.col,ink=o.ink,sq=o.sq||0,sh=o.shape||'circle',G=SH[sh],tn=o.turn||0;
+ const L=d=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="${o.limbs??1}"/>`;
+ const sw=o.arm||0,sw2=o.alt?-sw:sw,hw=G.hw,lg=o.leg||0;
+ let s=L(`M-28 94 L${-30-lg*14} 146 Q${-31-lg*14} 155 ${-46-lg*14} 155`)+L(`M28 94 L${30+lg*14} 146 Q${31+lg*14} 155 ${46+lg*14} 155`);
+ s+=L(`M${-hw} 30 Q${-hw-28-sw*4} ${58-sw*6} ${-hw-16-sw*6} ${86-sw*10}`)+L(`M${hw} 30 Q${hw+28+sw2*4} ${58-sw2*6} ${hw+16+sw2*6} ${86-sw2*10}`);
+ let body;
+ if(sh=='square')body=`<rect x="-92" y="${-88+176*sq}" width="184" height="${184*(1-sq)}" rx="40" fill="${col}"/>`;
+ else body=`<ellipse cx="0" cy="${100*sq}" rx="${100*(1+sq)}" ry="${100*(1-sq)}" fill="${col}"/>`;
+ const ey=G.ey+12+(sh=='circle'?100*sq:0);
+ const gk=o.glyphK||0;const gl=gk>0?`<text x="104" y="-70" transform="translate(130 -120) scale(${lerp(.86,1,gk)}) translate(-130 120)" opacity="${gk}" style="font:700 110px BG;font-stretch:80%" fill="${col}">${o.glyph}</text>`:'';
+ const hk=o.hp??0;const hp=hk>0?`<g opacity="${hk}"><path d="M-113 ${-4+100*sq} A113 ${113*(1-sq)} 0 0 1 113 ${-4+100*sq}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round"/><rect x="-124" y="${-34+100*sq}" width="34" height="64" rx="15" fill="${col}" stroke="${ink}" stroke-width="5"/><rect x="90" y="${-34+100*sq}" width="34" height="64" rx="15" fill="${col}" stroke="${ink}" stroke-width="5"/></g>`:'';
+ return s+body+hp+`<g opacity="${o.eyes??1}">${eyesSVG(o.e||'neutre',col,ink,o.look,tn*20,ey,sq,o.blink||0)}</g>`+gl;}
+// ---------- caméra 3D du décor (sol) ----------
+let CAM={};
+function camAt(t){const k=sine(P(t,0,16));return {p:(21+1.2*k)*Math.PI/180,D:1500-40*k,f:1300,cx:540,cy:1040,yaw:.016*Math.sin(2*Math.PI*t/13)};}
+function pr(X,Y,Z){const c=CAM,cy_=Math.cos(c.yaw),sy=Math.sin(c.yaw);const x=X*cy_-Z*sy,z=X*sy+Z*cy_;
+ const cp=Math.cos(c.p),sp=Math.sin(c.p);const py=Y-c.D*sp,pz=z+c.D*cp;const yu=py*cp+pz*sp,zf=-py*sp+pz*cp;const s=c.f/zf;return [c.cx+x*s,c.cy-yu*s,s,zf];}
+// ---------- texte : apparition mot à mot ----------
+const W=[];$$('.rv').forEach(el=>{const a=+el.dataset.r;let i=0;
+ const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType==3){const f=document.createDocumentFragment();c.textContent.split(/( )/).forEach(p=>{if(p==' '){f.append(' ');return}if(!p)return;const s=document.createElement('span');s.className='wd';s.textContent=p;f.append(s);W.push([s,a+0.075*i++,el]);});c.replaceWith(f);}else walk(c);});};walk(el);});
+const LABS=$$('.lab').map(e=>[e,+e.dataset.r]);const X=$$('[data-x]').map(e=>[e,+e.dataset.x,+(e.dataset.r||0)]);
+// ---------- vie : clignements ----------
+const BL=[1.4,3.2,4.6,7.0,9.9,11.2,12.9,15.0,17.6];
+function blinkAt(t){let k=0;BL.forEach(b=>{const d=(t-b)/.09;if(d>-1&&d<1.6)k=Math.max(k,d<0?1+d:Math.max(0,1-(d)/1.6))});return k;}
+// ---------- sol ----------
+const fl=$('#floor').getContext('2d'),mo=$('#motes').getContext('2d');
+const MOTES=[];for(let i=0;i<34;i++)MOTES.push([lerp(-800,800,rnd()),lerp(20,520,rnd()),lerp(-700,1300,rnd()),rnd()]);
+function drawFloor(t,alpha){fl.clearRect(0,0,1080,1920);if(alpha<=0)return;fl.globalAlpha=alpha;
+ const Z0=300,l=pr(-650,0,Z0),r=pr(650,0,Z0),n=pr(0,0,Z0-650),f=pr(0,0,Z0+650);
+ const rx=(r[0]-l[0])/2,ry=Math.max(4,(n[1]-f[1])/2),mx=(l[0]+r[0])/2,my=(n[1]+f[1])/2;
+ fl.save();fl.translate(mx,my);fl.scale(1,ry/rx);const g=fl.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'rgba(255,232,238,.10)');g.addColorStop(1,'rgba(255,232,238,0)');fl.fillStyle=g;fl.beginPath();fl.arc(0,0,rx,0,7);fl.fill();fl.restore();
+ // ombre de l'écran sur le sol
+ const s0=pr(-420,0,120),s1=pr(420,0,120),s2=pr(0,0,40),s3=pr(0,0,200);
+ fl.save();fl.translate((s0[0]+s1[0])/2,(s2[1]+s3[1])/2);fl.scale(1,Math.max(.05,(s2[1]-s3[1])/(s1[0]-s0[0])));const sg=fl.createRadialGradient(0,0,0,0,0,(s1[0]-s0[0])/2);sg.addColorStop(0,'rgba(30,3,9,.30)');sg.addColorStop(1,'rgba(30,3,9,0)');fl.fillStyle=sg;fl.beginPath();fl.arc(0,0,(s1[0]-s0[0])/2,0,7);fl.fill();fl.restore();
+ fl.fillStyle='#F7F3F1';
+ for(let X=-975;X<=975;X+=75)for(let Z=-750;Z<=1950;Z+=75){const p=pr(X,0,Z);if(p[3]<80)continue;
+  const fog=cl(1-(Z+200)/2150)*cl(1-Math.abs(X)/1050),a=.20*fog*fog;if(a<.01)continue;fl.globalAlpha=alpha*a;fl.beginPath();fl.arc(p[0],p[1],Math.max(.8,2.4*p[2]),0,7);fl.fill();}
+ fl.globalAlpha=1;}
+function drawMotes(t,alpha){mo.clearRect(0,0,1080,1920);if(alpha<=0)return;
+ MOTES.forEach(([x,y,z,r],i)=>{const yy=y+((t*14*(.5+r))%500),xx=x+Math.sin(t*.3+i)*30;const p=pr(xx,(yy%540)+10,z);if(p[3]<60)return;
+  const rad=(1.2+3.5*r)*p[2]*1.4,a=alpha*(.10+.16*r)*cl(1-Math.abs(p[1]-900)/1100);
+  const g=mo.createRadialGradient(p[0],p[1],0,p[0],p[1],rad*2.2);g.addColorStop(0,`rgba(247,243,241,${a})`);g.addColorStop(1,'rgba(247,243,241,0)');mo.fillStyle=g;mo.beginPath();mo.arc(p[0],p[1],rad*2.2,0,7);mo.fill();});}
+// ---------- tempo d'exemple : 90 BPM (un temps = 2/3 s), mesure à 4 temps ----------
+const BT=60/90,PH0=.15;               // temps n°k de la musique : PH0 + k·BT (source unique, lue par synth.py)
+const beatT=k=>PH0+k*BT;
+// ---------- temps-clés ----------
+const T={oh:.53,pfff:2.0,s2:3.0,hm:3.75,snap:6.3,tadam:6.75,s3:9.0,m2:9.2,m4:11.6,s4:13.7,big:16.817,end:18.3};
+T.hero=T.end+.11;T.land=T.end+1.46;const DUR=+(T.end+5.6).toFixed(2);
+// ---------- la tête de lecture : 5 passages sur la même mesure (+ le 1er temps suivant) ----------
+// pendant un passage, temps de séquence τ = t − off ; off tombe toujours sur un temps de la musique
+const SW=[{a:0,b:2.9,off:beatT(0)},{a:3.3,b:6.233,off:beatT(5)},{a:7.3,b:10.233,off:beatT(11)},{a:10.637,b:13.567,off:beatT(16)},{a:13.967,b:16.9,off:beatT(21)}];
+function tauAt(t){for(let i=0;i<SW.length;i++){const s=SW[i];
+  if(t<s.a){if(i==0)return -s.off;const p=SW[i-1],ta=p.b-p.off,tb=s.a-s.off;return lerp(ta,tb,io(P(t,p.b+.05,s.a-p.b-.05)));}
+  if(t<=s.b)return t-s.off;}
+ const l=SW[SW.length-1];return l.b-l.off;}
+const playing=t=>SW.some(s=>t>=s.a&&t<=s.b);
+// ---------- les montages successifs (coupes en temps de séquence) ----------
+const B=k=>k*BT;
+const ED={
+ bad:{c:[.36,1.03,1.70,2.37],k:'LSLSL'},                 // coupes à contretemps
+ good:{c:[B(1),B(2),B(3),B(4)],k:'LSLSL'},               // calées sur les marqueurs
+ e2:{c:[B(2),B(4)],k:'SLS'},                              // une coupe tous les 2 temps
+ e4:{c:[B(4)],k:'SL'},                                    // une coupe tous les 4 temps
+ sc:{c:[B(2),B(4)],k:'LSX'}};                             // nouvelle scène sur le temps 1
+const MK=[0,1,2,3,4].map(k=>beatT(5+k));                 // touche M pressée en lecture, sur chaque temps
+// état du montage à l'instant t : liste de couches {cuts,kinds,alpha}
+function editAt(t){
+ if(t<T.snap)return [{e:ED.bad,c:ED.bad.c,a:1}];
+ if(t<T.snap+.62){const c=ED.bad.c.map((x,i)=>lerp(x,ED.good.c[i],io(P(t,T.snap+.08*i,.36))));return [{e:ED.good,c,a:1}];}
+ if(t<T.m2)return [{e:ED.good,c:ED.good.c,a:1}];
+ if(t<T.m2+.45){const k=sine(P(t,T.m2,.45));return [{e:ED.good,c:ED.good.c,a:1-k},{e:ED.e2,c:ED.e2.c,a:k}];}
+ if(t<T.m4)return [{e:ED.e2,c:ED.e2.c,a:1}];
+ if(t<T.m4+.45){const k=sine(P(t,T.m4,.45));return [{e:ED.e2,c:ED.e2.c,a:1-k},{e:ED.e4,c:ED.e4.c,a:k}];}
+ if(t<13.6)return [{e:ED.e4,c:ED.e4.c,a:1}];
+ if(t<13.95){const k=sine(P(t,13.6,.35));return [{e:ED.e4,c:ED.e4.c,a:1-k},{e:ED.sc,c:ED.sc.c,a:k}];}
+ return [{e:ED.sc,c:ED.sc.c,a:1}];}
+const kindIn=(L,tau)=>{let i=0;while(i<L.c.length&&tau>=L.c[i])i++;return L.e.k[i];};
+// plan affiché à l'écran : celui sous la tête de lecture (pendant un retour en arrière, l'image reste figée)
+function shotKind(t){const L=editAt(t);const top=L[L.length-1];
+ if(!playing(t)){const s=SW.find(s=>t<s.a);if(s&&t>SW[0].b){const p=SW[SW.indexOf(s)-1];return kindIn(top,p.b-p.off);}}
+ return kindIn(top,tauAt(t));}
+// coupes vues à l'écran (pour le son) : quand la tête de lecture franchit une coupe pendant un passage
+const VC=[];SW.forEach(s=>{for(let t=s.a;t<s.b;t+=1/600){const L=editAt(t),top=L[L.length-1];top.c.forEach(c=>{const tau=t-s.off;if(tau>=c&&tau-1/600<c&&!VC.some(v=>Math.abs(v-t)<.02))VC.push(+t.toFixed(3));});}});
+const badCuts=VC.filter(v=>v<T.snap);
+window.TIMES=Object.assign({},T,{beat:BT,ph0:PH0,cuts:VC,bad:badCuts,marks:MK,rew:SW.slice(1).map((s,i)=>SW[i].b),dur:DUR});
+// ---------- hochements de tête de Point ----------
+const NODS=[];
+[0,1,2,3].forEach(k=>NODS.push([beatT(k)+BT/2,1,.16]));                       // à contretemps
+[7,8,9].forEach(k=>NODS.push([beatT(k),.45,.16]));                              // il cherche le temps
+[11,12,13].forEach(k=>NODS.push([beatT(k),1,.18]));                          // en rythme
+[15,16,18,20].forEach(k=>NODS.push([beatT(k),.9,.32]));                         // tous les 2 temps : calme
+[21,22,23,24,25,26,27].forEach(k=>NODS.push([beatT(k),k==25?1.25:.85,.18]));    // 1 2 3 4 | 1
+function nodAt(t){let k=0;NODS.forEach(([n,a,d])=>{const x=t-n;const v=x<0?Math.exp(-Math.pow(x/.07,2)):Math.exp(-x/d);if(x>-.3&&x<1.5)k=Math.max(k,a*v);});return k;}
+// ---------- l'écran : décor filmé ----------
+const rgba=a=>`rgba(92,15,30,${a.toFixed(3)})`;
+const PW=[392,235],PS=.55;   // Point dans le décor
+const SHOT={L:{z:1,cx:392,cy:215,n:'PLAN LARGE'},S:{z:1.9,cx:400,cy:196,n:'PLAN SERRÉ'},X:{z:1,cx:392,cy:215,n:'NOUVELLE SCÈNE'}};
+function roomSVG(){let g='';const st=`fill="none" stroke="${rgba(.42)}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"`;
+ g+=`<rect x="-400" y="320" width="1600" height="400" fill="${rgba(.05)}"/>`;
+ g+=`<path d="M-400 320H1200" ${st} stroke-width="2.5"/>`;
+ g+=`<path d="M95 70H255V210H95ZM175 70V210M95 140H255" ${st} stroke-width="3"/>`;
+ g+=`<path d="M650 320V150M618 150H682L668 104H632Z" ${st} stroke-width="3"/><path d="M630 320H670" ${st} stroke-width="3"/>`;
+ for(let r=0;r<4;r++)for(let i=-6;i<=14;i++){const y=338+r*r*9+r*16,x=392+(i*60-392)*(1+r*.22);g+=`<circle cx="${x.toFixed(1)}" cy="${y}" r="${2.2+r*.5}" fill="${rgba(.2)}"/>`;}
+ return g;}
+function extSVG(){let g='';const st=`fill="none" stroke="${rgba(.42)}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"`;
+ g+=`<path d="M490 320A115 115 0 0 1 720 320Z" fill="${rgba(.12)}"/><path d="M490 320A115 115 0 0 1 720 320" ${st} stroke-width="3"/>`;
+ for(let i=0;i<7;i++){const a=Math.PI*(1+(i+.5)/7),x=605+Math.cos(a)*140,y=320+Math.sin(a)*140,x2=605+Math.cos(a)*172,y2=320+Math.sin(a)*172;g+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" ${st} stroke-width="3"/>`;}
+ g+=`<path d="M-60 320C60 262 150 262 260 320M120 320C190 286 250 288 320 320" ${st} stroke-width="2.5" opacity=".8"/>`;
+ g+=`<path d="M110 104h70M140 86h66M560 74h56" ${st} stroke-width="3" opacity=".6"/>`;
+ g+=`<rect x="-400" y="320" width="1600" height="400" fill="${rgba(.08)}"/><path d="M-400 320H1200" ${st} stroke-width="2.5"/>`;
+ for(let r=0;r<4;r++)for(let i=-6;i<=14;i++){const y=338+r*r*9+r*16,x=392+(i*60-392)*(1+r*.22);g+=`<circle cx="${x.toFixed(1)}" cy="${y}" r="${2.2+r*.5}" fill="${rgba(.2)}"/>`;}
+ return g;}
+const ROOM=roomSVG(),EXT=extSVG();
+const ff=v=>String(v).padStart(2,'0');
+function tcStr(sec){sec=Math.max(0,sec);const fr=Math.floor(sec*25+1e-6);const S=Math.floor(fr/25);return `${ff(Math.floor(S/3600))}:${ff(Math.floor(S/60)%60)}:${ff(S%60)}:${ff(fr%25)}`;}
+const shotM=k=>{const s=SHOT[k];return (x,y)=>[s.cx+(x-s.cx)*s.z,s.cy+(y-s.cy)*s.z,s.z];};
+// ---------- état de Point ----------
+function pointAt(t){const nk=nodAt(t),br=Math.sin(t*2.1)*.012;let e='neutre',look=[0,0],o={};
+ if(t<T.oh){look=[.2,-.1];}
+ else if(t<T.pfff){e='surpris';look=[.45,.5];o.glyph='!';o.glyphK=1-sine(P(t,1.6,.3));o.sq=-.05*Math.sin(Math.PI*cl(P(t,T.oh,.25)));}
+ else if(t<T.s2+.3){e='ennuye';look=[.3,.6];}
+ else if(t<T.tadam){e='concentre';look=[0,.85];}
+ else if(t<T.m2){e='content';o.sq=.08*Math.sin(Math.PI*cl(P(t,T.tadam,.3)));o.arm=1.3*Math.sin(Math.PI*cl(P(t,T.tadam,.9)));}
+ else if(t<T.s4){e='content';o.arm=.25*Math.sin(2*Math.PI*(t-PH0)/(4*BT));}
+ else if(t<T.big-.05){e='neutre';look=[.25*Math.sin(t*1.3),-.1];}
+ else if(t<T.end-.25){e=t<T.big+.5?'surpris':'content';look=[.4,-.3];o.arm=1.4*Math.sin(Math.PI*cl(P(t,T.big,1.1)));}
+ else e='neutre';
+ look=[look[0],look[1]+.55*nk];
+ const ny=9*nk;
+ return Object.assign({e,look,hp:1,ny},o,{sq:(o.sq||0)+br+.06*nk});}
+function swSVG(t){const sw=cl(P(t,3.6,.4))*(1-cl(P(t,7.1,.4)));return sw>0?`<g opacity="${sw.toFixed(3)}"><rect x="30" y="322" width="692" height="48" rx="10" fill="${WH}" stroke="${rgba(.35)}" stroke-width="2"/><text x="46" y="355" style="font:600 25px GM;letter-spacing:.02em;fill:${BX}">TOUCHE M : PREMIERE PRO, RESOLVE, FINAL CUT</text></g>`:'';}
+function hudSVG(t,kind){const tc=tcStr(tauAt(t)+12);
+ let s=`<g fill="none" stroke="${BX}" stroke-width="3" opacity=".55"><path d="M20 44V20H44M740 20H764V44M20 356V380H44M764 356V380H740"/></g>
+ <text x="40" y="60" style="font:600 25px GM;letter-spacing:.08em;fill:${BX}">${SHOT[kind].n}</text>
+ <text x="744" y="60" text-anchor="end" style="font:500 25px GM;letter-spacing:.06em;fill:${BX};opacity:.7">${tc}</text>`;
+
+ return s;}
+// ---------- la timeline du montage sous l'écran ----------
+const TX=tau=>200+tau*255,TAUMAX=2.86;
+const YM=1080,YA=1092,HA=50,YV=1152,HV=50,YF=1238;
+const mark=(x,y,ok,a)=>ok?`<path d="M${x-12} ${y}l9 9l17-19" fill="none" stroke="${WH}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`:`<path d="M${x-10} ${y-10}l20 20M${x+10} ${y-10}l-20 20" stroke="${WH}" stroke-width="4.5" stroke-linecap="round" opacity="${a}"/>`;
+function ampAt(tau){const k=Math.floor((tau+.02)/BT),d=tau-k*BT;const pre=Math.exp(-Math.pow((tau-(k+1)*BT)/.025,2));
+ const a=.16+.62*Math.exp(-Math.max(0,d)/.15)*(k%4==0?1.15:.9)+.5*pre;return Math.min(1,a*(0.9+.1*Math.sin(tau*61)+.06*Math.sin(tau*137)));}
+const lab=(t,a,b,f)=>{const k=sine(P(t,a,.4))*(1-sine(P(t,b,.4)));return k>0?`<g opacity="${k.toFixed(3)}">${f}</g>`:'';};
+function tlSVG(t,al){if(al<=0)return '';const tau=tauAt(t),hx=TX(tau);
+ let s=`<g opacity="${al.toFixed(3)}"><rect x="148" y="1046" width="784" height="204" rx="18" fill="rgba(30,3,9,.30)"/><g clip-path="url(#tlc)">`;
+ // piste son : forme d'onde (plus claire avant la tête de lecture)
+ let wv='';for(let x=TX(-.1);x<=TX(TAUMAX);x+=7){const u=(x-200)/255,h=ampAt(u)*HA/2-1;wv+=`M${x.toFixed(1)} ${(YA+HA/2-h).toFixed(1)}V${(YA+HA/2+h).toFixed(1)}`;}
+ s+=`<path d="${wv}" stroke="${WH}" stroke-width="3.2" stroke-linecap="round" opacity=".38"/>`;
+ s+=`<clipPath id="pl"><rect x="0" y="1040" width="${hx.toFixed(1)}" height="200"/></clipPath><path d="${wv}" stroke="${WH}" stroke-width="3.2" stroke-linecap="round" opacity=".55" clip-path="url(#pl)"/>`;
+ // les temps : traits, numéros 1-2-3-4
+ for(let k=0;k<=4;k++){const x=TX(B(k)),dn=k%4==0;
+  s+=`<path d="M${x.toFixed(1)} ${YA-4}V${YV+HV+4}" stroke="${WH}" stroke-width="${dn?2.5:1.6}" opacity="${dn?.55:.32}" stroke-dasharray="4 6"/>`;
+  s+=`<text x="${(x+16).toFixed(1)}" y="${YM}" style="font:${dn?700:500} 25px GM" fill="${WH}" opacity="${dn?.95:.6}">${k%4+1}</text>`;}
+ // marqueurs posés à la volée (touche M)
+ MK.forEach((m,i)=>{const k=ex(P(t,m-.02,.35));if(k<=0)return;const x=TX(B(i)),y=YM-10-(1-k)*16;
+  s+=`<path d="M${x-10} ${y-14}H${x+10}V${y+2}L${x} ${y+12}L${x-10} ${y+2}Z" fill="${WH}" opacity="${k.toFixed(3)}"/>`;
+  s+=`<path d="M${x.toFixed(1)} ${YA}V${YV+HV}" stroke="${WH}" stroke-width="2" opacity="${(.5*k).toFixed(3)}"/>`;});
+ // piste image : les plans du montage
+ editAt(t).forEach(L=>{const edges=[-0.1].concat(L.c).concat([TAUMAX+.2]);
+  for(let i=0;i<edges.length-1;i++){const x0=TX(edges[i])+3,x1=TX(edges[i+1])-3,kd=L.e.k[i],on=tau>=edges[i]&&tau<edges[i+1];
+   const fa=kd=='X'?.42:kd=='S'?.20:.09;
+   s+=`<g opacity="${L.a.toFixed(3)}"><rect x="${x0.toFixed(1)}" y="${YV}" width="${Math.max(0,x1-x0).toFixed(1)}" height="${HV}" rx="9" fill="rgba(247,243,241,${fa})" stroke="rgba(247,243,241,${on?.9:.45})" stroke-width="2"/>`;
+   const nm=kd=='X'?'SCÈNE 2':kd=='S'?'SERRÉ':'LARGE',lx=Math.max(x0+12,170);if(lx+nm.length*15<x1-6)s+=`<text x="${lx.toFixed(1)}" y="${YV+34}" style="font:500 25px GM;letter-spacing:.04em" fill="${WH}" opacity="${on?1:.7}">${nm}</text>`;
+   s+='</g>';}
+  // le décalage : zone entre la coupe et le temps qu'elle aurait dû suivre
+  if(L.e===ED.bad||(t>=T.snap&&t<T.snap+.62)){const da=1-sine(P(t,T.snap,.5));if(da>0)L.c.forEach((c,i)=>{const g=ED.good.c[i],xa=TX(Math.min(c,g)),xb=TX(Math.max(c,g));
+   s+=`<rect x="${xa.toFixed(1)}" y="${YV-6}" width="${(xb-xa).toFixed(1)}" height="${HV+12}" fill="${WH}" opacity="${(.30*da).toFixed(3)}"/><path d="M${xa.toFixed(1)} ${YV-10}H${xb.toFixed(1)}M${xa.toFixed(1)} ${YV-16}V${YV-4}M${xb.toFixed(1)} ${YV-16}V${YV-4}" stroke="${WH}" stroke-width="3" opacity="${(.95*da).toFixed(3)}"/><path d="M${TX(c).toFixed(1)} ${YV-2}V${YV+HV+2}" stroke="${WH}" stroke-width="4" opacity="${da.toFixed(3)}"/>`;});}});
+ // le temps 1 : accent fort (nouvelle scène)
+ const bp=t>=T.big?Math.exp(-(t-T.big)/.5)*(t-T.big<2?1:0):0;
+ if(bp>.02)s+=`<circle cx="${TX(B(4)).toFixed(1)}" cy="${YA+HA/2}" r="${(18+60*(1-bp)).toFixed(1)}" fill="none" stroke="${WH}" stroke-width="2.5" opacity="${(bp*.8).toFixed(3)}"/>`;
+ s+='</g>';
+ // tête de lecture
+ const mp=MK.reduce((m,c)=>Math.max(m,t>=c?Math.exp(-(t-c)/.22)*(t-c<1?1:0):0),0);
+ s+=`<path d="M${hx.toFixed(1)} 1062V${YV+HV+6}" stroke="${WH}" stroke-width="3" stroke-linecap="round"/><path d="M${(hx-10).toFixed(1)} 1052H${(hx+10).toFixed(1)}L${hx.toFixed(1)} 1064Z" fill="${WH}"/>`;
+ // pied : tempo d'exemple + lecture de l'étape
+ s+=`<text x="172" y="${YF}" style="font:500 25px GM;letter-spacing:.08em" fill="${WH}" opacity=".7">EXEMPLE · 90 BPM</text>`;
+ const R=908;
+ s+=lab(t,-1,2.95,`${mark(R-338,YF-9,0,1)}<text x="${R}" y="${YF}" text-anchor="end" style="font:600 25px GM;letter-spacing:.06em" fill="${WH}">COUPES DÉCALÉES</text>`);
+ const kc=1-.08*mp;
+ s+=lab(t,3.1,6.3,`<g transform="translate(${R-188} ${YF-10}) scale(${kc.toFixed(3)})"><rect x="-21" y="-21" width="42" height="42" rx="9" fill="${mp>.05?WH:'none'}" fill-opacity="${(.15+.85*mp).toFixed(3)}" stroke="${WH}" stroke-width="2.5"/><text x="0" y="9" text-anchor="middle" style="font:700 25px GM" fill="${mp>.5?BX:WH}">M</text></g><text x="${R}" y="${YF}" text-anchor="end" style="font:600 25px GM;letter-spacing:.06em" fill="${WH}">MARQUEUR</text>`);
+ s+=lab(t,6.45,9.2,`${mark(R-334,YF-9,1,1)}<text x="${R}" y="${YF}" text-anchor="end" style="font:600 25px GM;letter-spacing:.06em" fill="${WH}">CALÉES SUR LES TEMPS</text>`);
+ s+=lab(t,9.2,11.6,`<text x="${R}" y="${YF}" text-anchor="end" style="font:600 25px GM;letter-spacing:.06em" fill="${WH}">1 COUPE / 2 TEMPS</text>`);
+ s+=lab(t,11.6,14.05,`<text x="${R}" y="${YF}" text-anchor="end" style="font:600 25px GM;letter-spacing:.06em" fill="${WH}">1 COUPE / 4 TEMPS</text>`);
+ s+=lab(t,14.05,30,`<text x="${R}" y="${YF}" text-anchor="end" style="font:600 25px GM;letter-spacing:.06em" fill="${WH}">TEMPS 1 = DÉBUT DE MESURE</text>`);
+ return s+'</g>';}
+// ---------- grain + signature ----------
+const g=$('#grain').getContext('2d'),img=g.createImageData(540,960);
+const L1=$('#p1').getTotalLength(),L2=$('#p2').getTotalLength();$('#p1').style.strokeDasharray=L1;$('#p2').style.strokeDasharray=L2;
+const SIG={x:340+(470-60)*400/430,y:556+(400-95)*400/430,r:9*400/430};
+const card=$('#card'),cv=$('#cv');const CW=148,CT=620;
+function ptPlace(t){const kd=shotKind(t),m=shotM(kd),pt=pointAt(t),c=m(PW[0],PW[1]+pt.ny*PS);return {kd,pt,x:c[0],y:c[1],s:PS*c[2]};}
+window.render=function(t){
+ seed=1+Math.floor(t*30)*7919;for(let i=0;i<img.data.length;i+=4){const v=rnd()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}g.putImageData(img,0,0);
+ CAM=camAt(t);
+ const outK=sine(P(t,T.end,.8)),stA=1-outK;
+ drawFloor(t,stA*.9+.1);drawMotes(t,stA);
+ W.forEach(([s,a])=>{const k=ex(P(t,a,1.0));s.style.opacity=cl(P(t,a,.5));s.style.transform=`translateY(${(1-k)*36}px)`;s.style.filter=k<.995?`blur(${(1-k)*14}px)`:'none';});
+ LABS.forEach(([e,a])=>e.style.setProperty('--k',io(P(t,a+.1,1.2))));
+ X.forEach(([e,a])=>{const o=sine(P(t,a,.6));e.style.opacity=1-o;e.style.filter=o>0&&o<1?`blur(${o*12}px)`:'none';e.style.transform=`translateY(${-o*28}px)`;e.style.visibility=o>=1?'hidden':'visible';});
+ const dx=3*Math.sin(2*Math.PI*t/9),dy=5*Math.sin(2*Math.PI*t/7)-outK*20,cs=1-.04*outK;
+ const CX=CW+dx,CY=CT+dy;
+ card.style.transform=`translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${cs})`;card.style.opacity=stA;card.style.filter=outK>0?`blur(${outK*10}px)`:'none';card.style.visibility=stA<=0?'hidden':'visible';
+ const P_=ptPlace(Math.min(t,T.end-.02)),sh=SHOT[P_.kd];
+ cv.innerHTML=`<g transform="translate(${sh.cx} ${sh.cy}) scale(${sh.z}) translate(${-sh.cx} ${-sh.cy})">${P_.kd=='X'?EXT:ROOM}<ellipse cx="${PW[0]}" cy="320" rx="${80*PS}" ry="${12*PS}" fill="${rgba(.14)}"/></g>`+hudSVG(t,P_.kd);
+ $('#tlg').innerHTML=tlSVG(t,stA);$('#tlg').style.filter=outK>0?`blur(${outK*10}px)`:'none';
+ const R=$('#ccr');R.setAttribute('x',CX);R.setAttribute('y',CY);R.setAttribute('width',784);R.setAttribute('height',400);
+ $('#ov').setAttribute('transform',`translate(${CX.toFixed(2)} ${CY.toFixed(2)})`);$('#ov').innerHTML=swSVG(t);
+ const ptE=$('#pt');
+ if(t>=T.end-.01){ // il sort de l'écran et devient le point de « hc. »
+  const sx=CX+P_.x,sy=CY+P_.y;const k=io(P(t,T.hero,T.land-T.hero));const ck=cl(P(t,T.end,.45));
+  const col=mix(BX,WH,ck),ink=mix(WH,BX,ck);const ant=Math.sin(Math.PI*cl(P(t,T.hero,.3)))*.05;
+  const cx=lerp(sx,SIG.x,k),cy=lerp(sy,SIG.y,k)-Math.sin(Math.PI*k)*90,sc=lerp(P_.s,SIG.r/100,k);
+  $('#ptw').removeAttribute('clip-path');
+  ptE.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${sc.toFixed(4)})`);
+  ptE.innerHTML=chr({col,ink,sq:ant,limbs:1-cl((k-.3)*2.2),eyes:1-cl((k-.55)*2.5),hp:1-cl(k*2.5),e:'content',look:[.4,-.4],blink:0,arm:.6});
+  ptE.style.visibility=t>=T.land?'hidden':'visible';}
+ else{$('#ptw').setAttribute('clip-path','url(#cc)');ptE.style.visibility='visible';
+  ptE.setAttribute('transform',`translate(${(CX+P_.x).toFixed(1)} ${(CY+P_.y).toFixed(1)}) scale(${P_.s.toFixed(4)})`);
+  ptE.innerHTML=chr(Object.assign({col:BX,ink:WH,blink:blinkAt(t)},P_.pt));}
+ $('#p1').style.strokeDashoffset=L1*(1-io(P(t,T.end+.28,.95)));$('#p2').style.strokeDashoffset=L2*(1-io(P(t,T.end+1.04,.36)));
+ const ld=P(t,T.land,.5);$('#sigdot').setAttribute('cx',SIG.x);$('#sigdot').setAttribute('cy',SIG.y);$('#sigdot').setAttribute('r',t>=T.land?SIG.r*(1+.35*Math.sin(Math.PI*cl(ld))*(1-cl(ld))):0);
+ const pk=ex(P(t,T.end+1.2,1));$('#pill').style.opacity=pk;$('#pill').style.borderColor=`rgba(247,243,241,${.6*pk})`;$('#pill').style.transform=`translateX(-50%) translateY(${(1-pk)*12}px)`;
+};
+window.render(0);
+</script></body></html>
