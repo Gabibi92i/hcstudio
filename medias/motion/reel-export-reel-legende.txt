@@ -1,0 +1,17 @@
+Ton reel est flou et mal cadré.
+
+Les réglages d'export recommandés pour un reel Instagram :
+01 · Format vertical 9:16, en 1080 × 1920 px. Une vidéo 16:9 postée en reel se retrouve avec de grandes bandes vides, ou recadrée.
+02 · Codec H.264 dans un conteneur MP4, avec un son en AAC : la combinaison la plus répandue pour la vidéo en ligne.
+03 · Garde la cadence de ton tournage et de ton montage (par exemple 25 ou 30 images/s) : ne la change pas à l'export.
+04 · Pas besoin d'un fichier énorme : Instagram recompresse toujours la vidéo. Une qualité d'export correcte suffit.
+05 · Garde tes textes et éléments importants loin des bords haut et bas : la légende, les boutons et le nom du compte passent par-dessus.
+
+Enregistre-le pour ton prochain export, et partage-le à quelqu'un qui poste encore ses reels en 16:9.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#montagevideo #reelsinstagram #exportvideo #astucesmontage #motiondesign
+
+---
+Texte alternatif : Animation bordeaux et blanche. Un petit personnage rond regarde un téléphone qui affiche un reel : la vidéo, en 16:9, n'occupe qu'une bande au milieu de l'écran, avec du vide au-dessus et en dessous, et un texte « À NE PAS RATER » est caché sous la légende et les boutons d'Instagram. Il fronce les sourcils. Une fenêtre d'export se remplit : format 1080 × 1920, codec H.264/MP4, audio AAC, cadence égale à celle du projet, chacun validé. La vidéo remplit alors tout l'écran en vertical. Le réglage de qualité passe sur MAX et le fichier qu'il tient enfle, puis revient à « correcte » : la vidéo est recompressée à l'envoi. Enfin, les zones de l'interface sont hachurées, une zone sûre apparaît et le texte y remonte. Il s'envole et devient le point de la signature « hc. ».
