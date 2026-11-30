@@ -1,0 +1,19 @@
+Ton paragraphe est illisible.
+
+Souvent, ce n'est pas la police : c'est l'interlignage (line-height), l'espace entre deux lignes.
+
+1. Texte courant : vise environ 1,4 à 1,6 fois la taille du texte. Exemple : texte en 16 px → interligne autour de 24 px (1,5).
+2. Trop serré, les lignes se touchent et l'œil se trompe de ligne au retour.
+3. Trop large, le paragraphe se découpe en lignes isolées qui ne se lisent plus comme un bloc.
+4. Gros titres : serre davantage, autour de 1,0 à 1,2.
+5. Plus tes lignes sont longues, plus il faut d'interlignage.
+
+Repère accessibilité : le critère WCAG 1.4.12 demande qu'un site reste utilisable, sans perte de contenu, quand l'utilisateur règle l'interlignage à au moins 1,5 fois la taille du texte.
+
+Enregistre ce reel pour ta prochaine mise en page, et partage-le à quelqu'un dont les paragraphes étouffent.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#typographie #interlignage #graphisme #webdesign #designgraphique
+
+Texte alternatif : Animation sur fond bordeaux. Point, une mascotte ronde aux grands yeux, lit une page dont les lignes sont collées (interlignage 1,0) : un repère de lecture saute une ligne et Point sursaute. Une réglette « line-height » monte jusqu'à 2,4 : les lignes s'écartent et flottent, Point soupire. La réglette se pose sur 1,5 avec une coche, le repère lit les lignes une à une et Point est content. Puis un gros titre passe de 1,5 à 1,1 avec une coche. Point devient le point de la signature « hc. ».
