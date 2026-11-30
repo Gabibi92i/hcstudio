@@ -1,0 +1,16 @@
+Ta musique couvre ta voix.
+
+Bien régler les niveaux audio de ta vidéo :
+01 · En numérique, 0 dBFS est le plafond absolu. Au-delà, le son sature (écrêtage) et ça ne se répare pas : il faut refaire la prise.
+02 · À l'enregistrement, garde de la marge : vise des crêtes de voix autour de −12 à −6 dBFS (repère courant).
+03 · Au mixage, la voix domine : baisse la musique quand quelqu'un parle (ducking), souvent de 10 à 20 dB environ (repère indicatif, à ajuster à l'oreille).
+04 · Pour le web, on normalise souvent autour de −14 LUFS : c'est le niveau de référence de plusieurs plateformes de streaming, un repère courant et pas une règle officielle d'Instagram.
+
+Enregistre-le pour ton prochain mixage, et partage-le à quelqu'un dont la musique couvre la voix.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#montagevideo #mixageaudio #astucesmontage #sounddesign #motiondesign
+
+---
+Texte alternatif : Animation bordeaux et blanche. Un petit personnage rond avec un casque audio regarde un vumètre : la barre de la musique tape le haut à 0 et le témoin CLIP s'allume, tandis que sur la timeline la forme d'onde de la voix est un mince filet et celle de la musique est énorme, aux crêtes aplaties. Il grimace et se bouche les oreilles. Nouvelle prise : la barre de la voix tient dans la zone −12 à −6, il est content. Puis la musique se creuse chaque fois que la voix parle, et un afficheur indique −14 LUFS comme repère pour le web. Il s'envole et devient le point de la signature « hc. ».
