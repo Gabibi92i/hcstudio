@@ -1,0 +1,247 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BG;src:url(fonts/Bricolage.ttf);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:GM;src:url(fonts/GeistMono.ttf);font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;background:#5C0F1E;overflow:hidden;position:relative;font-family:BG;color:#F7F3F1}
+.full{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#light{pointer-events:none;background:radial-gradient(90% 46% at 50% 42%,rgba(255,228,236,.09),transparent 70%),radial-gradient(150% 95% at 50% 46%,transparent 58%,rgba(46,7,15,.34))}
+#grain{opacity:.05;mix-blend-mode:overlay}
+.lab{position:absolute;left:96px;top:288px;font:400 27px GM;letter-spacing:.16em;text-transform:uppercase;opacity:.92;white-space:nowrap}
+.lab:after{content:"";position:absolute;left:0;top:48px;width:888px;height:2px;background:currentColor;opacity:.24;transform-origin:0 0;transform:scaleX(var(--k,0))}
+.hl{position:absolute;left:96px;right:96px;top:362px;font:700 96px/1.02 BG;font-stretch:80%;letter-spacing:-.025em}
+.hl em{font-style:normal;font-weight:300}
+.wd{display:inline-block;will-change:transform,filter,opacity}
+#card{position:absolute;left:148px;top:628px;width:784px;height:441px;border-radius:22px;background:#F7F3F1;overflow:hidden;box-shadow:0 26px 54px rgba(30,3,9,.38)}
+#card svg{position:absolute;left:0;top:0;width:784px;height:441px}
+#tl{position:absolute;left:0;top:0}
+#sig{position:absolute;left:340px;top:556px;width:400px}
+.pill{position:absolute;left:50%;transform:translateX(-50%);top:1112px;white-space:nowrap;border:2px solid rgba(247,243,241,0);border-radius:999px;padding:24px 46px;font:600 48px BG;font-stretch:85%;opacity:0}
+</style></head><body>
+<canvas id="floor" class="full" width="1080" height="1920"></canvas>
+<canvas id="motes" class="full" width="1080" height="1920"></canvas>
+<div id="card"><svg id="cv" viewBox="0 0 784 441"></svg></div>
+<svg id="tl" class="full" viewBox="0 0 1080 1920"><g id="tlg"></g></svg>
+<svg id="actors" class="full" viewBox="0 0 1080 1920"><g id="pt"></g><circle id="sigdot" r="0" fill="#F7F3F1"/></svg>
+<div id="txt" class="full">
+ <div class="lab rv" data-r="-1.6" data-x="16.6">Plan débullé · tournage</div>
+ <div class="hl rv" data-r="-1.4" data-x="3.4">Ton horizon penché<br><em>a l'air raté.</em></div>
+ <div class="hl rv" data-r="3.4" data-x="7.6">Soit bien droit&nbsp;:<br><em>bulle au centre.</em></div>
+ <div class="hl rv" data-r="7.6" data-x="11.9">Soit franchement penché&nbsp;:<br><em>la tension.</em></div>
+ <div class="hl rv" data-r="11.9" data-x="16.6">Droit, ou très penché.<br><em>Jamais entre les deux.</em></div>
+ <svg id="sig" viewBox="60 95 430 330"><g fill="none" stroke="#F7F3F1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+ <path id="p1" d="M80 380C120 360 190 250 195 170C198 115 160 110 152 160C142 225 145 320 142 395C150 330 180 290 215 292C250 294 240 350 248 372C256 396 290 390 312 360C330 335 352 305 390 300C420 296 428 320 410 326"/>
+ <path id="p2" d="M392 300C352 300 330 335 335 362C340 392 385 398 440 360"/></g></svg>
+ <div class="hl rv" data-r="17.21" style="top:906px;text-align:center;font-size:84px;left:70px;right:70px">Tu veux apprendre<br>ce genre de <em>motion&nbsp;?</em></div>
+ <div class="pill" id="pill"><span class="rv" data-r="17.8">Envoie-moi « MOTION » en message</span></div>
+</div>
+<div id="light" class="full"></div>
+<canvas id="grain" class="full" width="540" height="960"></canvas>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],cl=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,k)=>a+(b-a)*k;
+const io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},ex=x=>{x=cl(x);return x==1?1:1-Math.pow(2,-10*x)};
+const sine=x=>{x=cl(x);return .5-.5*Math.cos(Math.PI*x)};
+const P=(t,a,d)=>(t-a)/d;let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const WH='#F7F3F1',BX='#5C0F1E',MR='#1C0509';
+const hx=h=>h[0]=='#'?[1,3,5].map(i=>parseInt(h.substr(i,2),16)):h.match(/[\d.]+/g).map(Number);const mix=(a,b,k)=>{const A=hx(a),B=hx(b);return `rgb(${A.map((v,i)=>Math.round(lerp(v,B[i],k))).join(',')})`;};
+// ---------- temps-clés (source unique : exportés dans times.json) ----------
+const T={hm:.45,s1:3.4,grid:3.65,lv0:4.15,lv1:5.15,tadam:5.25,s2:7.6,night0:7.75,night1:8.6,lamp:8.2,tilt0:8.55,tilt1:9.85,oh:9.0,s3:11.9,cmp0:12.05,cmp1:13.1,end:16.6};
+T.cross15=0;T.hero=T.end+.11;T.land=T.end+1.46;const DUR=+(T.end+5.6).toFixed(2);
+// ---------- le roulis de la caméra (angle de l'horizon, en degrés) ----------
+const rollAt=t=>t<T.tilt0?lerp(2,0,io(P(t,T.lv0,T.lv1-T.lv0))):lerp(0,20,io(P(t,T.tilt0,T.tilt1-T.tilt0)));
+{let lo=T.tilt0,hi=T.tilt1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(rollAt(m)<15)lo=m;else hi=m;}T.cross15=+hi.toFixed(3);}
+const nightAt=t=>sine(P(t,T.night0,T.night1-T.night0));
+const lampAt=t=>sine(P(t,T.lamp,.35));
+window.TIMES=Object.assign({},T,{dur:DUR});
+// ---------- Point ----------
+function eyesSVG(e,col,ink,look,ox,oy,sq,bk){const [lx,ly]=look||[0,0];const E=[[-34+ox,-12+oy],[34+ox,-12+oy]];let s='';
+ const pup=(x,y,r=12,dx=lx,dy=ly)=>`<circle cx="${x+dx*8}" cy="${y+dy*8}" r="${r}" fill="${col}"/><circle cx="${x+dx*8-r*.38}" cy="${y+dy*8-r*.38}" r="${r*.3}" fill="${ink}"/>`;
+ const ell=(x,y,rx=23,ry=28)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry*(1-sq*.6)}" fill="${ink}"/>`;
+ const brow=(x1,y1,x2,y2)=>`<path d="M${x1+ox} ${y1+oy} L${x2+ox} ${y2+oy}" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+ const lid=(x,y,k)=>`<rect x="${x-25}" y="${y-31}" width="50" height="${62*k}" fill="${col}"/>`;
+ if(bk>.92)return E.map(([x,y])=>`<path d="M${x-18} ${y} L${x+18} ${y}" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>`).join('');
+ switch(e){
+  case 'content': return E.map(([x,y])=>`<path d="M${x-17} ${y+6} Q${x} ${y-20} ${x+17} ${y+6}" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round"/>`).join('');
+  case 'concentre': s=E.map(([x,y])=>ell(x,y)+pup(x,y+4,11)+lid(x,y,.38)).join('')+brow(-52,-50,-18,-52)+brow(18,-52,52,-50);break;
+  case 'gene': s=E.map(([x,y])=>ell(x,y)+pup(x,y+4,11)+lid(x,y,.3)).join('')+brow(-52,-46,-18,-56)+brow(18,-52,52,-40);break;
+  case 'inquiet': s=E.map(([x,y])=>ell(x,y-2,24,30)+pup(x,y-2,8)).join('')+brow(-54,-50,-20,-64)+brow(20,-64,54,-50);break;
+  default: s=E.map(([x,y])=>ell(x,y)+pup(x,y)).join('');
+ }
+ if(bk>0)s+=E.map(([x,y])=>`<rect x="${x-26}" y="${y-33}" width="52" height="${66*bk}" fill="${col}"/>`).join('');
+ return s;}
+function chr(o){const col=o.col,ink=o.ink,sq=o.sq||0,tn=o.turn||0;
+ const L=d=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="${o.limbs??1}"/>`;
+ const sw=o.arm||0,sw2=o.alt?-sw:sw,hw=94;
+ let s=L(`M-28 94 L-30 146 Q-31 155 -46 155`)+L(`M28 94 L30 146 Q31 155 46 155`);
+ s+=L(`M${-hw} 30 Q${-hw-28-sw*4} ${58-sw*6} ${-hw-16-sw*6} ${86-sw*10}`)+L(`M${hw} 30 Q${hw+28+sw2*4} ${58-sw2*6} ${hw+16+sw2*6} ${86-sw2*10}`);
+ const body=`<ellipse cx="0" cy="${100*sq}" rx="${100*(1+sq)}" ry="${100*(1-sq)}" fill="${col}"/>`;
+ const ey=-12+12+100*sq;
+ const gk=o.glyphK||0;const gl=gk>0?`<text x="104" y="-70" transform="translate(130 -120) scale(${lerp(.86,1,gk)}) translate(-130 120)" opacity="${gk}" style="font:700 120px BG;font-stretch:80%" fill="${col}">${o.glyph}</text>`:'';
+ return s+body+`<g opacity="${o.eyes??1}">${eyesSVG(o.e||'neutre',col,ink,o.look,tn*20,ey,sq,o.blink||0)}</g>`+gl;}
+const BL=[1.9,4.0,6.4,8.0,10.6,13.4,15.2];
+function blinkAt(t){let k=0;BL.forEach(b=>{const d=(t-b)/.09;if(d>-1&&d<1.6)k=Math.max(k,d<0?1+d:Math.max(0,1-(d)/1.6))});return k;}
+function pointAt(t){const nk=nightAt(t);const br=Math.sin(t*(2.1+1.6*nk))*.012;let e='neutre',look=[0,0],o={};
+ if(t<T.s1){e='gene';look=t<1.7?[.75,-.35]:t<2.6?[-.1,.1]:[.7,-.3];o.glyph='?';o.glyphK=sine(P(t,T.hm-.05,.3))*(1-sine(P(t,2.9,.4)));o.sq=-.05*Math.sin(Math.PI*cl(P(t,T.hm,.25)));}
+ else if(t<T.lv1){e='concentre';look=[.6,-.3];}
+ else if(t<T.night0){e=t<T.s2-.1?'content':'neutre';look=[.1,-.2];o.sq=.08*Math.sin(Math.PI*cl(P(t,T.tadam,.3)));o.arm=1.4*Math.sin(Math.PI*cl(P(t,T.tadam,.9)));}
+ else if(t<T.oh){e='neutre';look=[-.5*sine(P(t,T.night0,.6)),-.4];}
+ else {e='inquiet';const w=sine(P(t,T.oh,.5));look=[lerp(-.5,.8*Math.sin(2*Math.PI*(t-T.oh)/3.2+.5),w),lerp(-.4,0,w)];o.sq=-.06*Math.sin(Math.PI*cl(P(t,T.oh,.3)));o.arm=-.6*w;}
+ return Object.assign({e,look},o,{sq:(o.sq||0)+br});}
+// ---------- caméra 3D du décor (sol) ----------
+let CAM={};
+function camAt(t){const k=sine(P(t,0,20));return {p:(21+1.2*k)*Math.PI/180,D:1500-40*k,f:1300,cx:540,cy:1040,yaw:.016*Math.sin(2*Math.PI*t/13)};}
+function pr(X,Y,Z){const c=CAM,cy_=Math.cos(c.yaw),sy=Math.sin(c.yaw);const x=X*cy_-Z*sy,z=X*sy+Z*cy_;
+ const cp=Math.cos(c.p),sp=Math.sin(c.p);const py=Y-c.D*sp,pz=z+c.D*cp;const yu=py*cp+pz*sp,zf=-py*sp+pz*cp;const s=c.f/zf;return [c.cx+x*s,c.cy-yu*s,s,zf];}
+// ---------- texte : apparition mot à mot ----------
+const W=[];$$('.rv').forEach(el=>{const a=+el.dataset.r;let i=0;
+ const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType==3){const f=document.createDocumentFragment();c.textContent.split(/( )/).forEach(p=>{if(p==' '){f.append(' ');return}if(!p)return;const s=document.createElement('span');s.className='wd';s.textContent=p;f.append(s);W.push([s,a+0.075*i++,el]);});c.replaceWith(f);}else walk(c);});};walk(el);});
+const LABS=$$('.lab').map(e=>[e,+e.dataset.r]);const X=$$('[data-x]').map(e=>[e,+e.dataset.x,+(e.dataset.r||0)]);
+// ---------- sol ----------
+const fl=$('#floor').getContext('2d'),mo=$('#motes').getContext('2d');
+const MOTES=[];for(let i=0;i<34;i++)MOTES.push([lerp(-800,800,rnd()),lerp(20,520,rnd()),lerp(-700,1300,rnd()),rnd()]);
+function drawFloor(t,alpha){fl.clearRect(0,0,1080,1920);if(alpha<=0)return;fl.globalAlpha=alpha;
+ const Z0=300,l=pr(-650,0,Z0),r=pr(650,0,Z0),n=pr(0,0,Z0-650),f=pr(0,0,Z0+650);
+ const rx=(r[0]-l[0])/2,ry=Math.max(4,(n[1]-f[1])/2),mx=(l[0]+r[0])/2,my=(n[1]+f[1])/2;
+ fl.save();fl.translate(mx,my);fl.scale(1,ry/rx);const g=fl.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'rgba(255,232,238,.10)');g.addColorStop(1,'rgba(255,232,238,0)');fl.fillStyle=g;fl.beginPath();fl.arc(0,0,rx,0,7);fl.fill();fl.restore();
+ const s0=pr(-420,0,120),s1=pr(420,0,120),s2=pr(0,0,40),s3=pr(0,0,200);
+ fl.save();fl.translate((s0[0]+s1[0])/2,(s2[1]+s3[1])/2);fl.scale(1,Math.max(.05,(s2[1]-s3[1])/(s1[0]-s0[0])));const sg=fl.createRadialGradient(0,0,0,0,0,(s1[0]-s0[0])/2);sg.addColorStop(0,'rgba(30,3,9,.30)');sg.addColorStop(1,'rgba(30,3,9,0)');fl.fillStyle=sg;fl.beginPath();fl.arc(0,0,(s1[0]-s0[0])/2,0,7);fl.fill();fl.restore();
+ fl.fillStyle='#F7F3F1';
+ for(let X=-975;X<=975;X+=75)for(let Z=-750;Z<=1950;Z+=75){const p=pr(X,0,Z);if(p[3]<80)continue;
+  const fog=cl(1-(Z+200)/2150)*cl(1-Math.abs(X)/1050),a=.20*fog*fog;if(a<.01)continue;fl.globalAlpha=alpha*a;fl.beginPath();fl.arc(p[0],p[1],Math.max(.8,2.4*p[2]),0,7);fl.fill();}
+ fl.globalAlpha=1;}
+function drawMotes(t,alpha){mo.clearRect(0,0,1080,1920);if(alpha<=0)return;
+ MOTES.forEach(([x,y,z,r],i)=>{const yy=y+((t*14*(.5+r))%500),xx=x+Math.sin(t*.3+i)*30;const p=pr(xx,(yy%540)+10,z);if(p[3]<60)return;
+  const rad=(1.2+3.5*r)*p[2]*1.4,a=alpha*(.10+.16*r)*cl(1-Math.abs(p[1]-900)/1100);
+  const g=mo.createRadialGradient(p[0],p[1],0,p[0],p[1],rad*2.2);g.addColorStop(0,`rgba(247,243,241,${a})`);g.addColorStop(1,'rgba(247,243,241,0)');mo.fillStyle=g;mo.beginPath();mo.arc(p[0],p[1],rad*2.2,0,7);mo.fill();});}
+// ---------- le plan filmé : un horizon, un lampadaire, une maison au loin, Point ----------
+const HZ=294,RC=[392,294],PX=420,PS=.5;
+const ra=(a,k)=>`rgba(92,15,30,${(a*k).toFixed(3)})`,wa=(a,k)=>`rgba(247,243,241,${(a*k).toFixed(3)})`;
+function plate(o){ // o: roll, nk (nuit), lk (lampe), pt (état de Point ou null), id
+ const nk=o.nk,lk=o.lk,id=o.id;let g='';
+ g+=`<rect x="-900" y="-900" width="2600" height="${900+HZ}" fill="${mix(WH,mix(MR,BX,.3),nk)}"/>`;
+ g+=`<rect x="-900" y="${HZ}" width="2600" height="1500" fill="${mix(mix(WH,BX,.07),mix(MR,BX,.55),nk)}"/>`;
+ // collines au loin
+ g+=`<path d="M-900 ${HZ}L-120 ${HZ}C-40 ${HZ-30} 60 ${HZ-34} 150 ${HZ-12}C210 ${HZ-2} 250 ${HZ} 300 ${HZ}L470 ${HZ}C540 ${HZ-22} 640 ${HZ-26} 720 ${HZ-8}C760 ${HZ} 800 ${HZ} 1700 ${HZ}Z" fill="${nk<.5?ra(.08,1-nk*2):wa(.05,nk*2-1)}"/>`;
+ // sol : rangées de points en perspective
+ for(let k=0;k<11;k++){const dy=5*Math.pow(1.42,k),y=HZ+dy,sc=dy/60;for(let i=-22;i<=22;i++){const x=RC[0]+i*80*sc;if(x<-500||x>1300)continue;
+  g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(.6,2.6*sc).toFixed(2)}" fill="${nk<.5?ra(.22,1):wa(.10,1)}"/>`;}}
+ // la ligne d'horizon
+ g+=`<path d="M-900 ${HZ}H1700" stroke="${nk<.5?ra(.55,1):wa(.3,1)}" stroke-width="3"/>`;
+ // maison au loin
+ g+=`<path d="M598 ${HZ}V${HZ-38}L626 ${HZ-62}L654 ${HZ-38}V${HZ}M618 ${HZ}V${HZ-18}H634V${HZ}" fill="none" stroke="${nk<.5?ra(.45,1):wa(.25,1)}" stroke-width="3" stroke-linejoin="round"/>`;
+ if(nk>0)g+=`<rect x="640" y="${HZ-32}" width="8" height="8" fill="${wa(.55,nk)}"/>`;
+ // faisceau du lampadaire (nuit) : lumière dure, dramatique
+ if(lk>0){g+=`<defs><linearGradient id="cone${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${WH}" stop-opacity="${(.62*lk).toFixed(3)}"/><stop offset="1" stop-color="${WH}" stop-opacity="${(.26*lk).toFixed(3)}"/></linearGradient>
+  <radialGradient id="pool${id}"><stop offset="0" stop-color="${WH}" stop-opacity="${(.5*lk).toFixed(3)}"/><stop offset="1" stop-color="${WH}" stop-opacity="0"/></radialGradient></defs>`;
+  g+=`<path d="M316 88L344 88L640 470L160 470Z" fill="url(#cone${id})"/>`;
+  g+=`<ellipse cx="${PX-10}" cy="${HZ+86}" rx="240" ry="40" fill="url(#pool${id})"/>`;}
+ // ombre de Point (s'allonge sous le lampadaire)
+ if(o.pt){const sl=lerp(0,1,lk);g+=`<ellipse cx="${(PX+70*sl).toFixed(1)}" cy="${HZ+78}" rx="${(40+70*sl).toFixed(1)}" ry="8" fill="${mix(BX,MR,.6*nk)}" opacity="${lerp(.16,.75,lk).toFixed(3)}"/>`;}
+ // lampadaire
+ const pc=nk<.5?ra(.6,1):wa(.42,1);
+ g+=`<path d="M250 ${HZ+52}V70Q250 60 262 60H330" fill="none" stroke="${pc}" stroke-width="4" stroke-linecap="round"/><path d="M314 64H346L340 86H320Z" fill="${lk>0?mix(nk<.5?BX:mix(MR,BX,.5),WH,lk):'none'}" stroke="${pc}" stroke-width="3" stroke-linejoin="round"/>`;
+ // Point
+ if(o.pt)g+=`<g transform="translate(${PX} ${HZ+.5}) scale(${PS})">${chr(Object.assign({col:BX,ink:WH},o.pt))}</g>`;
+ return g;}
+const ff=v=>String(v).padStart(2,'0');
+function tcStr(sec){const fr=Math.floor(sec*25+1e-6);const S=Math.floor(fr/25);return `${ff(Math.floor(S/3600))}:${ff(Math.floor(S/60)%60)}:${ff(S%60)}:${ff(fr%25)}`;}
+function hudSVG(t,a,nk,roll){if(a<=0)return '';const c=nk<.5?BX:WH;const tc=tcStr(1513+t);const rec=.55+.45*Math.cos(2*Math.PI*t/1.6);
+ // repères de niveau (fixes, ils ne tournent pas avec la caméra) + grille des tiers
+ const ok=roll<.5,gk=sine(P(t,T.grid,.5))*(1-sine(P(t,T.s2,.5)));
+ let g=`<g opacity="${a.toFixed(3)}">`;
+ if(gk>0)g+=`<g stroke="${c}" stroke-width="2" opacity="${(.32*gk).toFixed(3)}"><path d="M261 0V441M523 0V441M0 147H784"/></g><path d="M0 ${HZ}H784" stroke="${c}" stroke-width="2" opacity="${(.32*gk).toFixed(3)}" stroke-dasharray="${ok?'0':'8 8'}"/>`;
+ g+=`<g stroke="${c}" stroke-width="4" stroke-linecap="round" opacity="${ok?.9:.6}"><path d="M22 ${HZ}H70M714 ${HZ}H762"/></g>`;
+ g+=`<g fill="none" stroke="${c}" stroke-width="3" opacity=".55"><path d="M20 44V20H44M740 20H764V44M20 397V421H44M764 397V421H740"/></g>
+ <text x="40" y="60" style="font:600 25px GM;letter-spacing:.08em;fill:${c}">CAM A</text>
+ <circle cx="652" cy="51" r="7" fill="${c}" opacity="${rec.toFixed(3)}"/><text x="744" y="60" text-anchor="end" style="font:500 25px GM;letter-spacing:.06em;fill:${c};opacity:.7">REC</text>
+ <text x="744" y="404" text-anchor="end" style="font:500 25px GM;letter-spacing:.06em;fill:${c};opacity:.7">${tc}</text></g>`;
+ return g;}
+// la vignette dramatique (nuit)
+const vig=(id,nk)=>nk>0?`<defs><radialGradient id="vg${id}" cx=".5" cy=".55" r=".75"><stop offset=".45" stop-color="${MR}" stop-opacity="0"/><stop offset="1" stop-color="${MR}" stop-opacity="${(.6*nk).toFixed(3)}"/></radialGradient></defs><rect x="0" y="0" width="784" height="441" fill="url(#vg${id})"/>`:'';
+// ---------- les trois panneaux de la comparaison ----------
+const PW=(784-20)/3,PANX=[0,PW+10,2*PW+20],PSC=.6;
+function panelXf(i,k){ // k : 0 = plein cadre, 1 = vignette
+ const x=lerp(0,PANX[i],k),w=lerp(784,PW,k),sc=lerp(1,PSC,k);return {x,w,sc,cx:x+w/2};}
+function cardSVG(t){const cmp=io(P(t,T.cmp0,T.cmp1-T.cmp0)),roll=rollAt(t),nk=nightAt(t),lk=lampAt(t);
+ const tz=1+.1*io(P(t,T.tilt0,T.tilt1-T.tilt0+.6));   // léger resserrement pendant la bascule
+ let g='';
+ if(cmp>0)g+=`<rect x="0" y="0" width="784" height="441" fill="${mix(WH,MR,.9*cmp)}"/>`;
+ const panel=(i,k,o,alpha,zoom)=>{const f=panelXf(i,k);const rx=lerp(0,14,k);
+  return `<defs><clipPath id="k${i}"><rect x="${f.x.toFixed(2)}" y="0" width="${f.w.toFixed(2)}" height="441" rx="${rx}"/></clipPath></defs>
+  <g clip-path="url(#k${i})" opacity="${alpha.toFixed(3)}"><g transform="translate(${f.cx.toFixed(2)} ${RC[1]}) scale(${(f.sc*zoom).toFixed(4)}) translate(${-RC[0]} ${-RC[1]-(zoom-1)*20})"><g transform="rotate(${(-o.roll).toFixed(3)} ${RC[0]} ${RC[1]})">${plate(o)}</g></g>
+  <g transform="translate(${f.x.toFixed(2)} 0) scale(${(f.w/784).toFixed(4)} 1)">${vig(i,o.nk)}</g>
+  <path d="M${(f.x+8).toFixed(1)} ${HZ}h26M${(f.x+f.w-34).toFixed(1)} ${HZ}h26" stroke="${o.nk>.5?WH:BX}" stroke-width="3.5" stroke-linecap="round" opacity="${(.75*k).toFixed(3)}"/></g>`;};
+ if(cmp>0){const pa=sine(P(t,T.cmp0+.45,.7));const zz=lerp(1.04,1,pa);
+  g+=panel(0,1,{roll:2,nk:0,lk:0,pt:null,id:0},pa,zz)+panel(1,1,{roll:0,nk:0,lk:0,pt:null,id:1},pa,zz);}
+ const showPt=t<T.end-.01;
+ g+=panel(2,cmp,{roll,nk,lk,pt:showPt?Object.assign({blink:blinkAt(t)},pointAt(t)):null,id:2},1,tz);
+ g+=hudSVG(t,1-cmp,nk,roll);
+ return g;}
+// position écran de Point dans le panneau (pour l'envol final)
+function pointScreen(t,CX,CY){const cmp=io(P(t,T.cmp0,T.cmp1-T.cmp0)),f=panelXf(2,cmp),roll=rollAt(t),tz=1+.1*io(P(t,T.tilt0,T.tilt1-T.tilt0+.6));
+ const a=-roll*Math.PI/180,dx=PX-RC[0],dy=.5;const rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a);
+ const s=f.sc*tz;return {x:CX+f.cx+rx*s,y:CY+RC[1]+(ry-(tz-1)*20)*s,s:PS*s,rot:-roll};}
+// ---------- le niveau à bulle (sous l'image) puis le tableau comparatif ----------
+const mark=(x,y,ok,a,sz=1)=>ok?`<path d="M${x-12*sz} ${y}l${9*sz} ${9*sz}l${17*sz} ${-19*sz}" fill="none" stroke="${WH}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`:`<path d="M${x-10*sz} ${y-10*sz}l${20*sz} ${20*sz}M${x+10*sz} ${y-10*sz}l${-20*sz} ${20*sz}" stroke="${WH}" stroke-width="4.5" stroke-linecap="round" opacity="${a}"/>`;
+function lowSVG(t,a){if(a<=0)return '';const roll=rollAt(t),cmp=sine(P(t,T.cmp0+.3,.7)),lev=1-cmp;
+ let g=`<g opacity="${a.toFixed(3)}"><rect x="148" y="1094" width="784" height="156" rx="18" fill="rgba(30,3,9,.30)"/>`;
+ if(lev>0){const r=Math.round(roll),ok=roll<.5||roll>=15,eff=roll<.5?'STABLE':roll<15?'ERREUR ?':'TENSION';
+  const tens=roll>=15;
+  g+=`<g opacity="${lev.toFixed(3)}">`;
+  g+=`<text x="190" y="1146" style="font:500 25px GM;letter-spacing:.12em" fill="${WH}" opacity=".7">HORIZON</text>`;
+  const vs=(roll>=15?'≈':'')+r+'°';
+  g+=`<text x="190" y="1210" style="font:600 50px GM" fill="${WH}">${vs}</text>${mark(190+vs.length*30+30,1193,ok,1)}`;
+  // la fiole : la bulle suit le roulis
+  const VX=548,VY=1186,VW=136;const off=Math.max(-VW+26,Math.min(VW-26,-roll*15));
+  g+=`<rect x="${VX-VW}" y="${VY-22}" width="${2*VW}" height="44" rx="22" fill="rgba(247,243,241,.10)" stroke="${WH}" stroke-width="2.5" opacity=".9"/>`;
+  g+=`<path d="M${VX-24} ${VY-22}v44M${VX+24} ${VY-22}v44" stroke="${WH}" stroke-width="2.5" opacity="${roll<.5?.95:.5}"/>`;
+  g+=`<ellipse cx="${(VX+off).toFixed(1)}" cy="${VY}" rx="20" ry="13" fill="${WH}" opacity="${roll<.5?1:.85}"/>`;
+  g+=`<text x="${VX}" y="1146" text-anchor="middle" style="font:500 25px GM;letter-spacing:.12em" fill="${WH}" opacity=".7">NIVEAU</text>`;
+  g+=`<text x="890" y="1146" text-anchor="end" style="font:500 25px GM;letter-spacing:.12em" fill="${WH}" opacity=".7">${tens?'DÈS ≈15°':'EFFET'}</text><text x="890" y="1210" text-anchor="end" style="font:600 ${eff.length>7?36:40}px GM" fill="${WH}">${eff}</text>`;
+  const pulse=t>=T.cross15?Math.exp(-(t-T.cross15)/.35)*(t-T.cross15<1.5?1:0):0;
+  if(pulse>.02)g+=`<circle cx="${190+vs.length*30+30}" cy="1193" r="${(22+36*(1-pulse)).toFixed(1)}" fill="none" stroke="${WH}" stroke-width="2" opacity="${(pulse*.7).toFixed(3)}"/>`;
+  g+='</g>';}
+ if(cmp>0){const C=[['≈2°','ERREUR',0],['0°','STABLE',1],['≈20°','TENSION',1]];
+  g+=`<g opacity="${cmp.toFixed(3)}">`;
+  C.forEach(([v,w,ok],i)=>{const cx=148+PANX[i]+PW/2,k=sine(P(t,T.cmp0+.5+.25*i,.6));
+   g+=`<g opacity="${k.toFixed(3)}" transform="translate(0 ${((1-k)*10).toFixed(1)})"><text x="${cx}" y="1168" text-anchor="middle" style="font:600 46px GM" fill="${WH}">${v}</text>
+   <text x="${cx+16}" y="1222" text-anchor="middle" style="font:500 26px GM;letter-spacing:.1em" fill="${WH}" opacity=".85">${w}</text>${mark(cx-w.length*8.6-12,1214,ok,.95,.75)}</g>`;});
+  g+=`<path d="M${148+PANX[1]-5} 1116V1228M${148+PANX[2]-5} 1116V1228" stroke="${WH}" stroke-width="2" opacity=".2"/></g>`;}
+ // la mention « repères indicatifs » au-dessus de l'image
+ const nk2=sine(P(t,T.cmp0+1.2,.6));
+ if(nk2>0)g+=`<text x="540" y="606" text-anchor="middle" style="font:500 25px GM;letter-spacing:.14em" fill="${WH}" opacity="${(.75*nk2).toFixed(3)}">ANGLES INDICATIFS, PAS UNE RÈGLE</text>`;
+ return g+'</g>';}
+// ---------- grain + signature ----------
+const gr=$('#grain').getContext('2d'),img=gr.createImageData(540,960);
+const L1=$('#p1').getTotalLength(),L2=$('#p2').getTotalLength();$('#p1').style.strokeDasharray=L1;$('#p2').style.strokeDasharray=L2;
+const SIG={x:340+(470-60)*400/430,y:556+(400-95)*400/430,r:9*400/430};
+const card=$('#card'),cv=$('#cv');
+window.render=function(t){
+ seed=1+Math.floor(t*30)*7919;for(let i=0;i<img.data.length;i+=4){const v=rnd()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}gr.putImageData(img,0,0);
+ CAM=camAt(t);
+ const outK=sine(P(t,T.end,.8)),stA=1-outK;
+ drawFloor(t,stA*.9+.1);drawMotes(t,stA);
+ W.forEach(([s,a])=>{const k=ex(P(t,a,1.0));s.style.opacity=cl(P(t,a,.5));s.style.transform=`translateY(${(1-k)*36}px)`;s.style.filter=k<.995?`blur(${(1-k)*14}px)`:'none';});
+ LABS.forEach(([e,a])=>e.style.setProperty('--k',io(P(t,a+.1,1.2))));
+ X.forEach(([e,a])=>{const o=sine(P(t,a,.6));e.style.opacity=1-o;e.style.filter=o>0&&o<1?`blur(${o*12}px)`:'none';e.style.transform=`translateY(${-o*28}px)`;e.style.visibility=o>=1?'hidden':'visible';});
+ const dx=3*Math.sin(2*Math.PI*t/9),dy=5*Math.sin(2*Math.PI*t/7)-outK*20,cs=1-.04*outK;
+ const CX=148+dx,CY=628+dy;
+ card.style.transform=`translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${cs})`;card.style.opacity=stA;card.style.filter=outK>0?`blur(${outK*10}px)`:'none';card.style.visibility=stA<=0?'hidden':'visible';
+ cv.innerHTML=cardSVG(t);
+ $('#tlg').innerHTML=lowSVG(t,stA);$('#tlg').style.filter=outK>0?`blur(${outK*10}px)`:'none';
+ const ptE=$('#pt');
+ if(t>=T.end-.01){ // il sort du cadre penché et devient le point de « hc. »
+  const p0=pointScreen(T.end-.02,148+3*Math.sin(2*Math.PI*(T.end-.02)/9),628+5*Math.sin(2*Math.PI*(T.end-.02)/7));const st=pointAt(T.end-.02);
+  const k=io(P(t,T.hero,T.land-T.hero));const ck=cl(P(t,T.end,.45));
+  const col=mix(BX,WH,ck),ink=mix(WH,BX,ck);const ant=Math.sin(Math.PI*cl(P(t,T.hero,.3)))*.05;
+  const cx=lerp(p0.x,SIG.x,k),cy=lerp(p0.y,SIG.y,k)-Math.sin(Math.PI*k)*90,sc=lerp(p0.s,SIG.r/100,k),rot=lerp(p0.rot,0,io(P(t,T.end,.9)));
+  const ek=cl(P(t,T.end+.15,.01));
+  ptE.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot.toFixed(2)}) scale(${sc.toFixed(4)})`);
+  ptE.innerHTML=chr({col,ink,sq:ant,limbs:1-cl((k-.3)*2.2),eyes:1-cl((k-.55)*2.5),e:ek>0?'content':st.e,look:ek>0?[.4,-.4]:st.look,blink:0,arm:.6});
+  ptE.style.visibility=t>=T.land?'hidden':'visible';}
+ else{ptE.style.visibility='hidden';ptE.innerHTML='';}
+ $('#p1').style.strokeDashoffset=L1*(1-io(P(t,T.end+.28,.95)));$('#p2').style.strokeDashoffset=L2*(1-io(P(t,T.end+1.04,.36)));
+ const ld=P(t,T.land,.5);$('#sigdot').setAttribute('cx',SIG.x);$('#sigdot').setAttribute('cy',SIG.y);$('#sigdot').setAttribute('r',t>=T.land?SIG.r*(1+.35*Math.sin(Math.PI*cl(ld))*(1-cl(ld))):0);
+ const pk=ex(P(t,T.end+1.2,1));$('#pill').style.opacity=pk;$('#pill').style.borderColor=`rgba(247,243,241,${.6*pk})`;$('#pill').style.transform=`translateX(-50%) translateY(${(1-pk)*12}px)`;
+};
+window.render(0);
+</script></body></html>
