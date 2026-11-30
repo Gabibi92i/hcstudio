@@ -1,0 +1,256 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BG;src:url(fonts/Bricolage.ttf);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:GM;src:url(fonts/GeistMono.ttf);font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;background:#5C0F1E;overflow:hidden;position:relative;font-family:BG;color:#F7F3F1}
+.full{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#light{pointer-events:none;background:radial-gradient(90% 46% at 50% 42%,rgba(255,228,236,.09),transparent 70%),radial-gradient(150% 95% at 50% 46%,transparent 58%,rgba(46,7,15,.34))}
+#grain{opacity:.05;mix-blend-mode:overlay}
+.lab{position:absolute;left:96px;top:288px;font:400 27px GM;letter-spacing:.16em;text-transform:uppercase;opacity:.92;white-space:nowrap}
+.lab:after{content:"";position:absolute;left:0;top:48px;width:888px;height:2px;background:currentColor;opacity:.24;transform-origin:0 0;transform:scaleX(var(--k,0))}
+.hl{position:absolute;left:96px;right:96px;top:362px;font:700 96px/1.02 BG;font-stretch:80%;letter-spacing:-.025em}
+.hl em{font-style:normal;font-weight:300}
+.wd{display:inline-block;will-change:transform,filter,opacity}
+#card{position:absolute;left:148px;top:628px;width:784px;height:441px;border-radius:22px;background:#F7F3F1;overflow:hidden;box-shadow:0 26px 54px rgba(30,3,9,.38)}
+#card svg,#card canvas{position:absolute;left:0;top:0;width:784px;height:441px}
+#tl{position:absolute;left:0;top:0}
+#pz{position:absolute;left:148px;top:1094px;width:784px;height:156px}
+#sig{position:absolute;left:340px;top:556px;width:400px}
+.pill{position:absolute;left:50%;transform:translateX(-50%);top:1112px;white-space:nowrap;border:2px solid rgba(247,243,241,0);border-radius:999px;padding:24px 46px;font:600 48px BG;font-stretch:85%;opacity:0}
+</style></head><body>
+<canvas id="floor" class="full" width="1080" height="1920"></canvas>
+<canvas id="motes" class="full" width="1080" height="1920"></canvas>
+<div id="card"><svg id="cv" viewBox="0 0 784 441"></svg><canvas id="nz" width="392" height="221"></canvas><svg id="hud" viewBox="0 0 784 441"></svg></div>
+<svg id="tl" class="full" viewBox="0 0 1080 1920"><g id="tlg"></g></svg>
+<canvas id="pz" width="784" height="156"></canvas>
+<svg id="actors" class="full" viewBox="0 0 1080 1920"><g id="pt"></g><circle id="sigdot" r="0" fill="#F7F3F1"/></svg>
+<div id="txt" class="full">
+ <div class="lab rv" data-r="-1.6" data-x="18.65">ISO · bruit numérique</div>
+ <div class="hl rv" data-r="-1.4" data-x="2.95">Tout ce grain&nbsp;?<br><em>C'est ton ISO.</em></div>
+ <div class="hl rv" data-r="3.1" data-x="7.4">ISO doublé&nbsp;: +1 stop.<br><em>Et plus de bruit.</em></div>
+ <div class="hl rv" data-r="7.5" data-x="11.35">Sans monter l'ISO&nbsp;:<br><em>ajoute de la lumière.</em></div>
+ <div class="hl rv" data-r="11.45" data-x="14.65">Ouvre le diaphragme,<br><em>ralentis l'obturation.</em></div>
+ <div class="hl rv" data-r="14.75" data-x="18.65">Ça dépend de l'appareil.<br><em>Teste le tien.</em></div>
+ <svg id="sig" viewBox="60 95 430 330"><g fill="none" stroke="#F7F3F1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+ <path id="p1" d="M80 380C120 360 190 250 195 170C198 115 160 110 152 160C142 225 145 320 142 395C150 330 180 290 215 292C250 294 240 350 248 372C256 396 290 390 312 360C330 335 352 305 390 300C420 296 428 320 410 326"/>
+ <path id="p2" d="M392 300C352 300 330 335 335 362C340 392 385 398 440 360"/></g></svg>
+ <div class="hl rv" data-r="19.26" style="top:906px;text-align:center;font-size:84px;left:70px;right:70px">Tu veux apprendre<br>ce genre de <em>motion&nbsp;?</em></div>
+ <div class="pill" id="pill"><span class="rv" data-r="19.85">Envoie-moi «&nbsp;MOTION&nbsp;» en message</span></div>
+</div>
+<div id="light" class="full"></div>
+<canvas id="grain" class="full" width="540" height="960"></canvas>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],cl=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,k)=>a+(b-a)*k;
+const io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},ex=x=>{x=cl(x);return x==1?1:1-Math.pow(2,-10*x)};
+const sine=x=>{x=cl(x);return .5-.5*Math.cos(Math.PI*x)};
+const P=(t,a,d)=>(t-a)/d;let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const WH='#F7F3F1',BX='#5C0F1E',MX='#1C0509';
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const mix=(a,b,k)=>{const A=hx(a),B=hx(b);return `rgb(${A.map((v,i)=>Math.round(lerp(v,B[i],k))).join(',')})`;};
+// ---------- temps-clés (source unique : exportés dans times.json) ----------
+const T={scr:.3,hm:.45,s1:3.1,dn:3.35,st0:3.95,stp:.42,pfff:6.95,s3:7.5,lamp:8.7,oh:8.8,i1:9.05,i2:9.4,s4:11.45,ap:11.95,i3:12.2,i4:12.5,sh:12.9,i5:13.1,tadam:13.4,s5:14.75,hm2:15.35,ok2:17.2,end:18.65};
+T.hero=T.end+.11;T.land=T.end+1.46;const DUR=+(T.end+5.15).toFixed(2);
+const UP=[0,1,2,3,4,5,6].map(i=>+(T.st0+i*T.stp).toFixed(3));   // ISO 100 → 12800, un stop à chaque fois
+const DOWN=[T.i1,T.i2,T.i3,T.i4,T.i5];                         // l'ISO redescend : 12800 → 400
+// ---------- exposition : ISO, lampe, ouverture, vitesse (en stops) ----------
+const isoS=t=>7-7*io(P(t,T.dn,.5))+UP.reduce((s,a)=>s+io(P(t,a,.22)),0)-DOWN.reduce((s,a)=>s+io(P(t,a,.22)),0);
+const lampK=t=>sine(P(t,T.lamp,.45)),apK=t=>2*io(P(t,T.ap,.6)),shK=t=>io(P(t,T.sh,.35));
+const isoTxt=t=>String(100*Math.pow(2,Math.round(isoS(t))));
+const fTxt=t=>['f/2.8','f/2','f/1.4'][Math.round(apK(t))],sTxt=t=>shK(t)>.5?'1/50':'1/100';
+const evAt=t=>(isoS(t)-7)+2*lampK(t)+apK(t)+shK(t);
+const expo=t=>Math.max(.03,Math.min(.97,.58+.085*evAt(t)+.22*lampK(t)));
+const grainAt=t=>Math.max(.035,Math.pow(cl(isoS(t)/7),1.5));
+const GR=[];for(let t=0;t<=DUR;t+=.05)GR.push(+grainAt(t).toFixed(3));
+window.TIMES=Object.assign({},T,{up:UP,down:DOWN,grain:GR,grainDt:.05,dur:DUR});
+// ---------- Point et les autres formes ----------
+const SH={circle:{hw:94,ey:-12},square:{hw:92,ey:-16}};
+function eyesSVG(e,col,ink,look,ox,oy,sq,bk){const [lx,ly]=look||[0,0];const E=[[-34+ox,-12+oy],[34+ox,-12+oy]];let s='';
+ const pup=(x,y,r=12,dx=lx,dy=ly)=>`<circle cx="${x+dx*8}" cy="${y+dy*8}" r="${r}" fill="${col}"/><circle cx="${x+dx*8-r*.38}" cy="${y+dy*8-r*.38}" r="${r*.3}" fill="${ink}"/>`;
+ const ell=(x,y,rx=23,ry=28)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry*(1-sq*.6)}" fill="${ink}"/>`;
+ const brow=(x1,y1,x2,y2)=>`<path d="M${x1+ox} ${y1+oy} L${x2+ox} ${y2+oy}" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+ const lid=(x,y,k)=>`<rect x="${x-25}" y="${y-31}" width="50" height="${62*k}" fill="${col}"/>`;
+ if(bk>.92)return E.map(([x,y])=>`<path d="M${x-18} ${y} L${x+18} ${y}" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>`).join('');
+ switch(e){
+  case 'content': return E.map(([x,y])=>`<path d="M${x-17} ${y+6} Q${x} ${y-20} ${x+17} ${y+6}" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round"/>`).join('');
+  case 'surpris': s=E.map(([x,y])=>ell(x,y-3,24,31)+pup(x,y-3,8,lx*.5,ly*.5)).join('')+brow(-50,-62,-20,-66)+brow(20,-66,50,-62);break;
+  case 'concentre': s=E.map(([x,y])=>ell(x,y)+pup(x,y+4,11)+lid(x,y,.38)).join('')+brow(-52,-50,-18,-52)+brow(18,-52,52,-50);break;
+  case 'perplexe': s=E.map(([x,y])=>ell(x,y)+pup(x,y,11)).join('')+brow(-52,-46,-18,-50)+brow(18,-64,52,-56)+E.slice(0,1).map(([x,y])=>lid(x,y,.3)).join('');break;
+  case 'ennuye': s=E.map(([x,y])=>ell(x,y)+pup(x,y+10,11,lx,0)+lid(x,y,.55)).join('')+brow(-52,-34,-18,-34)+brow(18,-34,52,-34);break;
+  default: s=E.map(([x,y])=>ell(x,y)+pup(x,y)).join('');
+ }
+ if(bk>0)s+=E.map(([x,y])=>`<rect x="${x-26}" y="${y-33}" width="52" height="${66*bk}" fill="${col}"/>`).join('');
+ return s;}
+function chr(o){const col=o.col,ink=o.ink,sq=o.sq||0,sh=o.shape||'circle',G=SH[sh],tn=o.turn||0;
+ const L=d=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="${o.limbs??1}"/>`;
+ const sw=o.arm||0,sw2=o.alt?-sw:sw,hw=G.hw,lg=o.leg||0,sc=o.scratch||0;
+ let s=L(`M-28 94 L${-30-lg*14} 146 Q${-31-lg*14} 155 ${-46-lg*14} 155`)+L(`M28 94 L${30+lg*14} 146 Q${31+lg*14} 155 ${46+lg*14} 155`);
+ s+=L(`M${-hw} 30 Q${-hw-28-sw*4} ${58-sw*6} ${-hw-16-sw*6} ${86-sw*10}`);
+ if(sc>0){ // le bras droit monte se gratter le haut de la tête
+  const w=o.wig||0,ex_=lerp(hw+16+sw2*6,46+w*9,sc),ey_=lerp(86-sw2*10,-104+Math.abs(w)*3,sc),qx=lerp(hw+28,hw+62,sc),qy=lerp(58,-30,sc);
+  s+=L(`M${hw} 30 Q${qx} ${qy} ${ex_.toFixed(1)} ${ey_.toFixed(1)}`);}
+ else s+=L(`M${hw} 30 Q${hw+28+sw2*4} ${58-sw2*6} ${hw+16+sw2*6} ${86-sw2*10}`);
+ let body;
+ if(sh=='square')body=`<rect x="-92" y="${-88+176*sq}" width="184" height="${184*(1-sq)}" rx="40" fill="${col}"/>`;
+ else body=`<ellipse cx="0" cy="${100*sq}" rx="${100*(1+sq)}" ry="${100*(1-sq)}" fill="${col}"/>`;
+ const ey=G.ey+12+(sh=='circle'?100*sq:0);
+ const gk=o.glyphK||0;const gl=gk>0?`<text x="112" y="-78" transform="translate(140 -120) scale(${lerp(.86,1,gk)}) translate(-140 120)" opacity="${gk}" style="font:700 110px BG;font-stretch:80%" fill="${col}">${o.glyph}</text>`:'';
+ return s+body+`<g opacity="${o.eyes??1}">${eyesSVG(o.e||'neutre',col,ink,o.look,tn*20,ey,sq,o.blink||0)}</g>`+gl;}
+// ---------- caméra 3D du décor (sol) ----------
+let CAM={};
+function camAt(t){const k=sine(P(t,0,22));return {p:(21+1.2*k)*Math.PI/180,D:1500-40*k,f:1300,cx:540,cy:1040,yaw:.016*Math.sin(2*Math.PI*t/13)};}
+function pr(X,Y,Z){const c=CAM,cy_=Math.cos(c.yaw),sy=Math.sin(c.yaw);const x=X*cy_-Z*sy,z=X*sy+Z*cy_;
+ const cp=Math.cos(c.p),sp=Math.sin(c.p);const py=Y-c.D*sp,pz=z+c.D*cp;const yu=py*cp+pz*sp,zf=-py*sp+pz*cp;const s=c.f/zf;return [c.cx+x*s,c.cy-yu*s,s,zf];}
+// ---------- texte : apparition mot à mot ----------
+const W=[];$$('.rv').forEach(el=>{const a=+el.dataset.r;let i=0;
+ const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType==3){const f=document.createDocumentFragment();c.textContent.split(/( )/).forEach(p=>{if(p==' '){f.append(' ');return}if(!p)return;const s=document.createElement('span');s.className='wd';s.textContent=p;f.append(s);W.push([s,a+0.075*i++,el]);});c.replaceWith(f);}else walk(c);});};walk(el);});
+const LABS=$$('.lab').map(e=>[e,+e.dataset.r]);const X=$$('[data-x]').map(e=>[e,+e.dataset.x,+(e.dataset.r||0)]);
+// ---------- vie : clignements ----------
+const BL=[1.3,2.7,5.2,8.2,10.3,11.8,14.3,16.4,18.0];
+function blinkAt(t){let k=0;BL.forEach(b=>{const d=(t-b)/.09;if(d>-1&&d<1.6)k=Math.max(k,d<0?1+d:Math.max(0,1-(d)/1.6))});return k;}
+// ---------- sol ----------
+const fl=$('#floor').getContext('2d'),mo=$('#motes').getContext('2d');
+const MOTES=[];for(let i=0;i<34;i++)MOTES.push([lerp(-800,800,rnd()),lerp(20,520,rnd()),lerp(-700,1300,rnd()),rnd()]);
+function drawFloor(t,alpha){fl.clearRect(0,0,1080,1920);if(alpha<=0)return;fl.globalAlpha=alpha;
+ const Z0=300,l=pr(-650,0,Z0),r=pr(650,0,Z0),n=pr(0,0,Z0-650),f=pr(0,0,Z0+650);
+ const rx=(r[0]-l[0])/2,ry=Math.max(4,(n[1]-f[1])/2),mx=(l[0]+r[0])/2,my=(n[1]+f[1])/2;
+ fl.save();fl.translate(mx,my);fl.scale(1,ry/rx);const g=fl.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'rgba(255,232,238,.10)');g.addColorStop(1,'rgba(255,232,238,0)');fl.fillStyle=g;fl.beginPath();fl.arc(0,0,rx,0,7);fl.fill();fl.restore();
+ const s0=pr(-420,0,120),s1=pr(420,0,120),s2=pr(0,0,40),s3=pr(0,0,200);
+ fl.save();fl.translate((s0[0]+s1[0])/2,(s2[1]+s3[1])/2);fl.scale(1,Math.max(.05,(s2[1]-s3[1])/(s1[0]-s0[0])));const sg=fl.createRadialGradient(0,0,0,0,0,(s1[0]-s0[0])/2);sg.addColorStop(0,'rgba(30,3,9,.30)');sg.addColorStop(1,'rgba(30,3,9,0)');fl.fillStyle=sg;fl.beginPath();fl.arc(0,0,(s1[0]-s0[0])/2,0,7);fl.fill();fl.restore();
+ fl.fillStyle='#F7F3F1';
+ for(let X=-975;X<=975;X+=75)for(let Z=-750;Z<=1950;Z+=75){const p=pr(X,0,Z);if(p[3]<80)continue;
+  const fog=cl(1-(Z+200)/2150)*cl(1-Math.abs(X)/1050),a=.20*fog*fog;if(a<.01)continue;fl.globalAlpha=alpha*a;fl.beginPath();fl.arc(p[0],p[1],Math.max(.8,2.4*p[2]),0,7);fl.fill();}
+ fl.globalAlpha=1;}
+function drawMotes(t,alpha){mo.clearRect(0,0,1080,1920);if(alpha<=0)return;
+ MOTES.forEach(([x,y,z,r],i)=>{const yy=y+((t*14*(.5+r))%500),xx=x+Math.sin(t*.3+i)*30;const p=pr(xx,(yy%540)+10,z);if(p[3]<60)return;
+  const rad=(1.2+3.5*r)*p[2]*1.4,a=alpha*(.10+.16*r)*cl(1-Math.abs(p[1]-900)/1100);
+  const g=mo.createRadialGradient(p[0],p[1],0,p[0],p[1],rad*2.2);g.addColorStop(0,`rgba(247,243,241,${a})`);g.addColorStop(1,'rgba(247,243,241,0)');mo.fillStyle=g;mo.beginPath();mo.arc(p[0],p[1],rad*2.2,0,7);mo.fill();});}
+// ---------- la pièce filmée (vue viseur) ----------
+const rgba=a=>`rgba(92,15,30,${a.toFixed(3)})`,mxa=a=>`rgba(28,5,9,${a.toFixed(3)})`,wha=a=>`rgba(247,243,241,${a.toFixed(3)})`;
+function mk(t){const R=600,f=360,camH=150,cx=392+2.5*Math.sin(2*Math.PI*t/5.3),cy=245+1.8*Math.sin(2*Math.PI*t/4.1+1);   // caméra tenue à la main : dérive minuscule
+ return (X,Y,Z)=>{const z=Z+R;return [cx+f*X/z,cy-f*(Y-camH)/z,f/z];};}
+const poly=(q,pts,close)=>pts.map((p,i)=>{const v=q(...p);return (i?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1)}).join('')+(close?'Z':'');
+function roomSVG(q,lk){const st=`fill="none" stroke="${rgba(.42)}" stroke-linejoin="round" stroke-linecap="round"`;
+ const L=q(-3000,0,350),Rr=q(1100,0,350);const yAt=x=>L[1]+(Rr[1]-L[1])*(x-L[0])/(Rr[0]-L[0]);
+ let g=`<path d="M-60 ${yAt(-60).toFixed(1)}L844 ${yAt(844).toFixed(1)}L844 500L-60 500Z" fill="${rgba(.05)}"/>`;
+ for(let X=-1100;X<=1100;X+=100)for(let Z=-390;Z<=330;Z+=80){const p=q(X,0,Z);if(p[2]<=0||p[1]>450||p[0]<-20||p[0]>804)continue;g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(3.2*p[2]*1.6).toFixed(2)}" fill="${rgba(.2)}"/>`;}
+ g+=`<path d="${poly(q,[[-3000,0,350],[1100,0,350]])}" ${st} stroke-width="2.5"/>`;
+ g+=`<path d="${poly(q,[[220,0,350],[220,320,350],[370,320,350],[370,0,350]])}" ${st} stroke-width="3"/>`;   // porte
+ const k=q(355,150,350);g+=`<circle cx="${k[0]}" cy="${k[1]}" r="${(9*k[2]).toFixed(2)}" fill="${rgba(.42)}"/>`;
+ g+=`<path d="${poly(q,[[-470,165,350],[-250,165,350],[-250,295,350],[-470,295,350]],1)}" ${st} stroke-width="3"/>`;   // cadre au mur
+ g+=`<path d="${poly(q,[[-455,180,350],[-400,240,350],[-365,212,350],[-335,236,350],[-265,180,350]])}" ${st} stroke-width="2.5" opacity=".8"/>`;
+ const sl=`fill="none" stroke="${rgba(.62)}" stroke-linejoin="round" stroke-linecap="round"`;g+=`<path d="${poly(q,[[-560,0,100],[-560,285,100]])}" ${sl} stroke-width="3.5"/>`;   // lampe sur pied
+ g+=`<path d="${poly(q,[[-590,0,100],[-530,0,100]])}" ${sl} stroke-width="3.5"/>`;
+ g+=`<path d="${poly(q,[[-602,285,100],[-518,285,100],[-536,345,100],[-584,345,100]],1)}" ${sl} stroke-width="3.5" fill="${rgba(.25*(1-lk))}"/>`;
+ const o=q(0,0,0);g+=`<ellipse cx="${o[0]}" cy="${o[1]}" rx="${(80*o[2]).toFixed(1)}" ry="${(14*o[2]).toFixed(1)}" fill="${rgba(.14)}"/>`;
+ return g;}
+// ombre de la pièce sombre + flaque de la lampe (par-dessus Point : c'est l'image elle-même)
+function darkSVG(t,q){const E=expo(t),lk=lampK(t),a=1-E,sh=q(-560,285,100),fl_=q(-560,0,100);
+ let g=`<defs><radialGradient id="dg" gradientUnits="userSpaceOnUse" cx="${sh[0].toFixed(1)}" cy="${(sh[1]+40).toFixed(1)}" r="560">
+  <stop offset="0" stop-color="${MX}" stop-opacity="${(a*(1-.9*lk)).toFixed(3)}"/><stop offset=".5" stop-color="${MX}" stop-opacity="${(a*(1-.45*lk)).toFixed(3)}"/><stop offset="1" stop-color="${MX}" stop-opacity="${Math.min(.97,a*(1+.15*lk)).toFixed(3)}"/></radialGradient>
+  <radialGradient id="vg" cx="50%" cy="48%" r="72%"><stop offset=".45" stop-color="${MX}" stop-opacity="0"/><stop offset="1" stop-color="${MX}" stop-opacity="${(.42*(1-.35*lk)).toFixed(3)}"/></radialGradient>
+  <radialGradient id="lg" gradientUnits="userSpaceOnUse" cx="${sh[0].toFixed(1)}" cy="${(sh[1]+30).toFixed(1)}" r="300"><stop offset="0" stop-color="${WH}" stop-opacity="${(.55*lk).toFixed(3)}"/><stop offset="1" stop-color="${WH}" stop-opacity="0"/></radialGradient></defs>
+  <rect width="784" height="441" fill="url(#dg)"/><rect width="784" height="441" fill="url(#vg)"/>`;
+ if(lk>0){const sp=[[-602,285,100],[-518,285,100],[-536,345,100],[-584,345,100]];g+=`<path d="${poly(q,sp,1)}" fill="${wha(lk)}" stroke="${rgba(.62*lk)}" stroke-width="3.5" stroke-linejoin="round"/>`;}
+ if(lk>0)g+=`<path d="M${(sh[0]-24).toFixed(1)} ${(sh[1]+2).toFixed(1)}L${(sh[0]+24).toFixed(1)} ${(sh[1]+2).toFixed(1)}L${(fl_[0]+150).toFixed(1)} ${(fl_[1]+30).toFixed(1)}L${(fl_[0]-150).toFixed(1)} ${(fl_[1]+30).toFixed(1)}Z" fill="${wha(.2*lk)}"/><rect width="784" height="441" fill="url(#lg)"/>`;
+ return g;}
+const ff=v=>String(v).padStart(2,'0');
+function tcStr(sec){const fr=Math.floor(sec*25+1e-6);const S=Math.floor(fr/25);return `${ff(Math.floor(S/3600))}:${ff(Math.floor(S/60)%60)}:${ff(S%60)}:${ff(fr%25)}`;}
+const hs=`paint-order="stroke" stroke="${MX}" stroke-opacity=".85" stroke-width="7" stroke-linejoin="round"`;
+function hudSVG(t){const tc=tcStr(1307+t),rec=.55+.45*Math.cos(2*Math.PI*t/1.6),iso=isoTxt(t);
+ const hi=cl(isoS(t)-5.5);   // l'ISO très haut clignote doucement
+ const nk=sine(P(t,T.sh+.35,.5));
+ return `<g fill="none" stroke="${WH}" stroke-width="3" opacity=".8"><path d="M20 44V20H44M740 20H764V44M20 397V421H44M764 397V421H740"/></g>
+ <g fill="none" stroke="${WH}" stroke-width="2.5" opacity=".55"><path d="M362 213h-12v-12M422 213h12v-12M362 273h-12v12M422 273h12v12"/></g>
+ <text x="40" y="70" ${hs} style="font:600 40px GM;letter-spacing:.04em;fill:${WH}"><tspan style="font-size:26px;opacity:.8">ISO </tspan><tspan opacity="${(1-.35*hi*(.5+.5*Math.cos(2*Math.PI*t/1.1))).toFixed(3)}">${iso}</tspan></text>
+ <circle cx="652" cy="51" r="7" fill="${WH}" opacity="${rec.toFixed(3)}"/><text x="744" y="60" text-anchor="end" ${hs} style="font:500 25px GM;letter-spacing:.06em;fill:${WH};opacity:.85">REC</text>
+ <text x="40" y="404" ${hs} style="font:500 25px GM;letter-spacing:.04em;fill:${WH};opacity:${(.85*(1-nk)).toFixed(3)}">${sTxt(t)}  ${fTxt(t)}  25 I/S</text>
+ <text x="40" y="404" ${hs} style="font:500 25px GM;letter-spacing:.04em;fill:${WH};opacity:${(.95*nk).toFixed(3)}">SUJET FIXE · 1/50 = 1/(2×25 I/S)</text>
+ <text x="744" y="404" text-anchor="end" ${hs} style="font:500 25px GM;letter-spacing:.06em;fill:${WH};opacity:${(.85*(1-nk)).toFixed(3)}">${tc}</text>`;}
+// ---------- état de Point (le sujet filmé) ----------
+function pointAt(t){const q=mk(t),c=q(0,155,0),br=Math.sin(t*2.1)*.012;let e='neutre',look=[0,0],o={};
+ if(t<T.scr){look=[.3,-.3];}
+ else if(t<2.75){e='perplexe';look=[-.5,-.55];const k=sine(P(t,T.scr,.35))*(1-sine(P(t,2.45,.3)));o.scratch=k;o.wig=Math.sin(2*Math.PI*t*3.2);
+  o.glyph='?';o.glyphK=sine(P(t,T.hm,.3))*(1-sine(P(t,2.45,.3)));}
+ else if(t<T.pfff){e=t<T.dn?'neutre':'concentre';look=[-.6,-.6];}
+ else if(t<T.lamp){e='ennuye';look=[-.4,0];o.sq=.05*Math.sin(Math.PI*cl(P(t,T.pfff,.3)));}
+ else if(t<9.7){e='surpris';look=[-.85,-.25];o.glyph='!';o.glyphK=1-sine(P(t,9.4,.3));o.sq=-.05*Math.sin(Math.PI*cl(P(t,T.oh,.25)));}
+ else if(t<T.tadam){e=t<T.ap?'neutre':'concentre';look=t<T.ap?[-.5,-.2]:[-.6,-.6];}
+ else if(t<T.s5+.3){e='content';look=[.2,-.2];o.sq=.08*Math.sin(Math.PI*cl(P(t,T.tadam,.3)));o.arm=1.4*Math.sin(Math.PI*cl(P(t,T.tadam,.9)));}
+ else if(t<T.ok2){e='concentre';look=[.25*Math.sin(2*Math.PI*(t-T.s5)/1.8),.9];}
+ else {e=t<T.end-.25?'content':'neutre';look=[0,0];o.sq=.05*Math.sin(Math.PI*cl(P(t,T.ok2,.3)));}
+ return Object.assign({x:c[0],y:c[1],s:c[2],e,look,sq:br},o,{sq:(o.sq||0)+br});}
+// ---------- bruit numérique du viseur (luminance + taches colorées dans les ombres) ----------
+const nz=$('#nz').getContext('2d'),NW=392,NH=221,nimg=nz.createImageData(NW,NH);
+const VIG=new Float32Array(NW*NH);for(let y=0;y<NH;y++)for(let x=0;x<NW;x++){const dx=(x/NW-.5)/.5,dy=(y/NH-.48)/.5;VIG[y*NW+x]=cl(Math.sqrt(dx*dx*.8+dy*dy)*.8);}
+const cc=document.createElement('canvas');cc.width=49;cc.height=28;const cx_=cc.getContext('2d'),cimg=cx_.createImageData(49,28);
+function drawNoise(t){const G=grainAt(t),E=expo(t),lk=lampK(t);seed=11+Math.floor(t*30)*104729;const d=nimg.data;
+ const amp=G*.72,sh=.55+.9*(1-E);
+ for(let i=0,p=0;i<NW*NH;i++,p+=4){const n=(rnd()+rnd()+rnd()-1.5)*1.6;const w=amp*(sh*.7+VIG[i]*.9);const v=n*w;
+  if(v>0){d[p]=247;d[p+1]=243;d[p+2]=241;d[p+3]=Math.min(255,v*255*.75);}else{d[p]=28;d[p+1]=5;d[p+2]=9;d[p+3]=Math.min(255,-v*255);}}
+ nz.putImageData(nimg,0,0);
+ const cd=cimg.data;for(let y=0;y<28;y++)for(let x=0;x<49;x++){const p=(y*49+x)*4,dx=(x/49-.5)/.5,dy=(y/28-.48)/.5,vg=cl(Math.sqrt(dx*dx*.8+dy*dy)*.85);
+  const lampNear=lk*cl(1-Math.hypot(x/49-.13,y/28-.4)*2.4);const r=Math.pow(rnd(),2.2);
+  cd[p]=92;cd[p+1]=15;cd[p+2]=30;cd[p+3]=Math.min(255,r*255*(.25+.8*vg)*(1-lampNear));}
+ cx_.putImageData(cimg,0,0);nz.save();nz.globalAlpha=cl(Math.pow(G,1.3)*.7);nz.imageSmoothingEnabled=true;nz.drawImage(cc,0,0,NW,NH);nz.restore();}
+// ---------- le panneau sous le viseur ----------
+const PX0=196,PX1=884,ISOS=['100','200','400','800','1600','3200','6400','12800'];
+const lbl=(x,y,s,a,anc='start')=>`<text x="${x}" y="${y}" text-anchor="${anc}" style="font:500 25px GM;letter-spacing:.1em" fill="${WH}" opacity="${a}">${s}</text>`;
+const val=(x,y,s,a,anc='start')=>`<text x="${x}" y="${y}" text-anchor="${anc}" style="font:600 46px GM" fill="${WH}" opacity="${a}">${s}</text>`;
+const pulseAt=(t,list,d=.8)=>list.reduce((m,a)=>Math.max(m,t>=a&&t<a+d?Math.exp(-(t-a)/.3):0),0);
+function panelSVG(t,a){if(a<=0)return '';const kA=1-sine(P(t,T.s3,.5)),kB=sine(P(t,T.s3+.4,.5))*(1-sine(P(t,T.s5,.45))),kC=sine(P(t,T.s5+.35,.5));
+ let g=`<g opacity="${a.toFixed(3)}"><rect x="148" y="1094" width="784" height="156" rx="18" fill="rgba(30,3,9,.30)"/>`;
+ if(kA>0){const s=isoS(t),mx_=lerp(PX0,PX1,s/7),pu=pulseAt(t,UP.map(u=>u+.05));
+  g+=`<g opacity="${kA.toFixed(3)}">`+lbl(PX0,1144,'ISO',.7)+lbl(PX1,1144,'+1 STOP = ×2 LUMIÈRE',(.6+.4*pu).toFixed(3),'end');
+  g+=`<path d="M${PX0} 1176H${PX1}" stroke="${WH}" stroke-width="2" opacity=".28"/><path d="M${PX0} 1176H${mx_.toFixed(1)}" stroke="${WH}" stroke-width="4" opacity=".9" stroke-linecap="round"/>`;
+  ISOS.forEach((v,i)=>{const x=lerp(PX0,PX1,i/7),on=Math.abs(s-i)<.5;g+=`<path d="M${x.toFixed(1)} 1168V1184" stroke="${WH}" stroke-width="2.5" opacity="${on?.9:.4}"/>`+`<text x="${x.toFixed(1)}" y="1224" text-anchor="middle" style="font:${on?600:500} 25px GM" fill="${WH}" opacity="${on?1:.42}">${v}</text>`;});
+  g+=`<circle cx="${mx_.toFixed(1)}" cy="1176" r="10" fill="${WH}"/>`;if(pu>.03)g+=`<circle cx="${mx_.toFixed(1)}" cy="1176" r="${(14+26*(1-pu)).toFixed(1)}" fill="none" stroke="${WH}" stroke-width="2" opacity="${(pu*.7).toFixed(3)}"/>`;
+  g+='</g>';}
+ if(kB>0){const C=[186,372,558,744],lk=lampK(t),ap=apK(t)/2,sh=shK(t);
+  const col=(i,l,v,on,pu)=>lbl(C[i],1150,l,.7)+val(C[i],1212,v,(.55+.45*on).toFixed(3))+(pu>.03?`<circle cx="${C[i]+60}" cy="1196" r="${(30+40*(1-pu)).toFixed(1)}" fill="none" stroke="${WH}" stroke-width="2" opacity="${(pu*.6).toFixed(3)}"/>`:'');
+  g+=`<g opacity="${kB.toFixed(3)}">`+col(0,'ISO',isoTxt(t),1,pulseAt(t,DOWN.map(u=>u+.05)))+col(1,'LUMIÈRE',lk>.5?'LAMPE':'—',lk,pulseAt(t,[T.lamp+.1]))+col(2,'OUVERTURE',fTxt(t),ap,pulseAt(t,[T.ap+.15,T.ap+.45]))+col(3,'VITESSE',sTxt(t),sh,pulseAt(t,[T.sh+.15]));
+  g+=`<path d="M352 1120V1222M538 1120V1222M724 1120V1222" stroke="${WH}" stroke-width="1.5" opacity=".18"/></g>`;}
+ if(kC>0){const xs=[186,372,558,744],bp=1.5+.62*Math.sin(2*Math.PI*(t-T.s5-.6)/2.6)*cl(P(t,T.s5+.6,.6)),bx=lerp(xs[0],xs[3],bp/3);
+  g+=`<g opacity="${kC.toFixed(3)}">`;['ISO 400','1600','6400','12800'].forEach((v,i)=>{g+=lbl(xs[i],1196,v,.8);});
+  g+=`<rect x="${(bx-8).toFixed(1)}" y="1100" width="166" height="66" rx="9" fill="none" stroke="${WH}" stroke-width="3" stroke-dasharray="10 8" opacity=".9"/>`;
+  g+=lbl(186,1236,'TON SEUIL GÊNANT : À TESTER',.75)+'</g>';}
+ return g+'</g>';}
+const pz=$('#pz').getContext('2d'),pimg=pz.createImageData(150,56);
+function drawSwatches(t,a){pz.clearRect(0,0,784,156);const k=a*sine(P(t,T.s5+.35,.5));$('#pz').style.opacity=k;if(k<=0)return;
+ seed=5+Math.floor(t*30)*7907;[2,4,6,7].forEach((s,j)=>{const G=Math.pow(s/7,1.5)*1.25,d=pimg.data;
+  for(let i=0,p=0;i<150*56;i++,p+=4){const n=(rnd()+rnd()+rnd()-1.5)*1.6*G;const base=.55;let v=base+n*.55;v=cl(v);
+   d[p]=Math.round(lerp(92,247,v));d[p+1]=Math.round(lerp(15,243,v));d[p+2]=Math.round(lerp(30,241,v));d[p+3]=255;}
+  pz.putImageData(pimg,38+j*186,10);});}
+// ---------- grain + signature ----------
+const g=$('#grain').getContext('2d'),img=g.createImageData(540,960);
+const L1=$('#p1').getTotalLength(),L2=$('#p2').getTotalLength();$('#p1').style.strokeDasharray=L1;$('#p2').style.strokeDasharray=L2;
+const SIG={x:340+(470-60)*400/430,y:556+(400-95)*400/430,r:9*400/430};
+const card=$('#card'),cv=$('#cv'),hud=$('#hud');
+window.render=function(t){
+ seed=1+Math.floor(t*30)*7919;for(let i=0;i<img.data.length;i+=4){const v=rnd()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}g.putImageData(img,0,0);
+ CAM=camAt(t);
+ const outK=sine(P(t,T.end,.8)),stA=1-outK;
+ drawFloor(t,stA*.9+.1);drawMotes(t,stA);
+ W.forEach(([s,a])=>{const k=ex(P(t,a,1.0));s.style.opacity=cl(P(t,a,.5));s.style.transform=`translateY(${(1-k)*36}px)`;s.style.filter=k<.995?`blur(${(1-k)*14}px)`:'none';});
+ LABS.forEach(([e,a])=>e.style.setProperty('--k',io(P(t,a+.1,1.2))));
+ X.forEach(([e,a])=>{const o=sine(P(t,a,.6));e.style.opacity=1-o;e.style.filter=o>0&&o<1?`blur(${o*12}px)`:'none';e.style.transform=`translateY(${-o*28}px)`;e.style.visibility=o>=1?'hidden':'visible';});
+ const dx=3*Math.sin(2*Math.PI*t/9),dy=5*Math.sin(2*Math.PI*t/7)-outK*20,cs=1-.04*outK;
+ const CX=148+dx,CY=628+dy;
+ card.style.transform=`translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${cs})`;card.style.opacity=stA;card.style.filter=outK>0?`blur(${outK*10}px)`:'none';card.style.visibility=stA<=0?'hidden':'visible';
+ const q=mk(t),pt=pointAt(Math.min(t,T.end-.02));
+ let pg='';if(t<T.end)pg=`<g transform="translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)}) scale(${pt.s.toFixed(4)})">${chr(Object.assign({col:BX,ink:WH,blink:blinkAt(t)},pt))}</g>`;
+ if(stA>0){cv.innerHTML=roomSVG(q,lampK(t))+pg+darkSVG(t,q);hud.innerHTML=hudSVG(t);drawNoise(t);}
+ $('#tlg').innerHTML=panelSVG(t,stA);$('#tlg').style.filter=outK>0?`blur(${outK*10}px)`:'none';drawSwatches(t,stA);$('#pz').style.filter=$('#tlg').style.filter;
+ const ptE=$('#pt');
+ if(t>=T.end-.01){ // il sort du viseur et devient le point de « hc. »
+  const p0=pointAt(T.end-.02);const sx=CX+p0.x,sy=CY+p0.y;const k=io(P(t,T.hero,T.land-T.hero));const ck=cl(P(t,T.end,.45));
+  const col=mix(BX,WH,ck),ink=mix(WH,BX,ck);const ant=Math.sin(Math.PI*cl(P(t,T.hero,.3)))*.05;
+  const cx=lerp(sx,SIG.x,k),cy=lerp(sy,SIG.y,k)-Math.sin(Math.PI*k)*90,sc=lerp(p0.s,SIG.r/100,k);
+  ptE.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${sc.toFixed(4)})`);
+  ptE.innerHTML=chr({col,ink,sq:ant,limbs:1-cl((k-.3)*2.2),eyes:1-cl((k-.55)*2.5),e:'content',look:[.4,-.4],blink:0,arm:.6});
+  ptE.style.visibility=t>=T.land?'hidden':'visible';}
+ else ptE.style.visibility='hidden';
+ $('#p1').style.strokeDashoffset=L1*(1-io(P(t,T.end+.28,.95)));$('#p2').style.strokeDashoffset=L2*(1-io(P(t,T.end+1.04,.36)));
+ const ld=P(t,T.land,.5);$('#sigdot').setAttribute('cx',SIG.x);$('#sigdot').setAttribute('cy',SIG.y);$('#sigdot').setAttribute('r',t>=T.land?SIG.r*(1+.35*Math.sin(Math.PI*cl(ld))*(1-cl(ld))):0);
+ const pk=ex(P(t,T.end+1.2,1));$('#pill').style.opacity=pk;$('#pill').style.borderColor=`rgba(247,243,241,${.6*pk})`;$('#pill').style.transform=`translateX(-50%) translateY(${(1-pk)*12}px)`;
+};
+window.render(0);
+</script></body></html>

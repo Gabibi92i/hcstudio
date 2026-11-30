@@ -1,0 +1,16 @@
+Tout ce grain dans ton image ? C'est ton ISO.
+
+Ce que fait l'ISO, en 3 points :
+1. Monter l'ISO éclaircit l'image en amplifiant le signal du capteur… mais il amplifie aussi le bruit : grain, taches colorées dans les ombres.
+2. Chaque doublement d'ISO (100 → 200 → 400…) éclaircit d'un stop, soit 2 fois plus de lumière.
+3. Pour éclaircir sans monter l'ISO : ajoute de la lumière, ouvre le diaphragme (petit nombre f), ou ralentis l'obturation si ton sujet ne bouge pas. En vidéo, reste près de la règle 1/(2 × cadence) : 1/50 s à 25 i/s.
+
+Le seuil où le grain devient gênant dépend de chaque appareil : fais un test, la même scène à plusieurs ISO, et regarde où ça décroche chez toi.
+
+Enregistre ce reel pour ton prochain tournage en intérieur, et partage-le à quelqu'un qui filme toujours à ISO max.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#iso #photographie #tournage #astucevideo #reglagescamera
+
+Texte alternatif : Animation sur fond bordeaux. Point, une mascotte ronde aux grands yeux, est filmé dans une pièce sombre ; l'image du viseur est couverte de grain et affiche « ISO 12800 ». Point se gratte la tête. L'ISO redescend à 100 : l'image devient presque noire, puis remonte cran par cran (200, 400, 800…), chaque cran d'un stop l'éclaircit, et le grain revient. Une lampe s'allume, le diaphragme passe de f/2.8 à f/1.4 et la vitesse de 1/100 à 1/50 : l'ISO redescend à 400, l'image est propre et Point est content. Quatre échantillons à ISO 400, 1600, 6400 et 12800 montrent qu'il faut tester son propre appareil. Point devient le point de la signature « hc. ».
