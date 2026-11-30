@@ -1,0 +1,276 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BG;src:url(fonts/Bricolage.ttf);font-weight:200 800;font-stretch:75% 100%}
+@font-face{font-family:GM;src:url(fonts/GeistMono.ttf);font-weight:100 900}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;background:#5C0F1E;overflow:hidden;position:relative;font-family:BG;color:#F7F3F1}
+.full{position:absolute;left:0;top:0;width:1080px;height:1920px}
+#light{pointer-events:none;background:radial-gradient(90% 46% at 50% 42%,rgba(255,228,236,.09),transparent 70%),radial-gradient(150% 95% at 50% 46%,transparent 58%,rgba(46,7,15,.34))}
+#grain{opacity:.05;mix-blend-mode:overlay}
+.lab{position:absolute;left:96px;top:288px;font:400 27px GM;letter-spacing:.16em;text-transform:uppercase;opacity:.92;white-space:nowrap}
+.lab:after{content:"";position:absolute;left:0;top:48px;width:888px;height:2px;background:currentColor;opacity:.24;transform-origin:0 0;transform:scaleX(var(--k,0))}
+.hl{position:absolute;left:96px;right:96px;top:362px;font:700 96px/1.02 BG;font-stretch:80%;letter-spacing:-.025em}
+.hl em{font-style:normal;font-weight:300}
+.wd{display:inline-block;will-change:transform,filter,opacity}
+#card{position:absolute;left:148px;top:628px;width:784px;height:441px;border-radius:22px;background:#F7F3F1;overflow:hidden;box-shadow:0 26px 54px rgba(30,3,9,.38)}
+#card svg{position:absolute;left:0;top:0;width:784px;height:441px}
+#tl{position:absolute;left:0;top:0}
+#sig{position:absolute;left:340px;top:556px;width:400px}
+.pill{position:absolute;left:50%;transform:translateX(-50%);top:1112px;white-space:nowrap;border:2px solid rgba(247,243,241,0);border-radius:999px;padding:24px 46px;font:600 48px BG;font-stretch:85%;opacity:0}
+</style></head><body>
+<canvas id="floor" class="full" width="1080" height="1920"></canvas>
+<canvas id="motes" class="full" width="1080" height="1920"></canvas>
+<div id="card"><svg id="cv" viewBox="0 0 784 441"><defs>
+ <filter id="mb" x="-60%" y="-20%" width="220%" height="140%"><feGaussianBlur id="mbf" stdDeviation="0 0"/></filter>
+ <pattern id="zeb" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="18" fill="#5C0F1E"/></pattern>
+ <linearGradient id="ndg" x1="0" x2="1"><stop offset="0" stop-color="#5C0F1E" stop-opacity="0"/><stop offset="1" stop-color="#5C0F1E" stop-opacity=".16"/></linearGradient>
+</defs><g id="cvg"></g><g id="ptc" filter="url(#mb)"></g><g id="cvt"></g></svg></div>
+<svg id="tl" class="full" viewBox="0 0 1080 1920"><g id="tlg"></g></svg>
+<svg id="actors" class="full" viewBox="0 0 1080 1920"><g id="pt"></g><circle id="sigdot" r="0" fill="#F7F3F1"/></svg>
+<div id="txt" class="full">
+ <div class="lab rv" data-r="-1.6" data-x="18.7">Obturateur à 180° · tournage</div>
+ <div class="hl rv" data-r="-1.4" data-x="3.0">Ta vidéo saccade.<br><em>C'est ta vitesse d'obturation.</em></div>
+ <div class="hl rv" data-r="3.1" data-x="6.4">Trop rapide&nbsp;:<br><em>effet stroboscopique.</em></div>
+ <div class="hl rv" data-r="6.5" data-x="10.5">Règle des 180°&nbsp;:<br><em>double ta cadence.</em></div>
+ <div class="hl rv" data-r="10.6" data-x="14.6">À 25&nbsp;i/s&nbsp;: 1/50&nbsp;s.<br><em>Flou naturel.</em></div>
+ <div class="hl rv" data-r="14.7" data-x="18.7">Plein soleil&nbsp;?<br><em>Ajoute un filtre ND.</em></div>
+ <svg id="sig" viewBox="60 95 430 330"><g fill="none" stroke="#F7F3F1" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+ <path id="p1" d="M80 380C120 360 190 250 195 170C198 115 160 110 152 160C142 225 145 320 142 395C150 330 180 290 215 292C250 294 240 350 248 372C256 396 290 390 312 360C330 335 352 305 390 300C420 296 428 320 410 326"/>
+ <path id="p2" d="M392 300C352 300 330 335 335 362C340 392 385 398 440 360"/></g></svg>
+ <div class="hl rv" data-r="19.31" style="top:906px;text-align:center;font-size:84px;left:70px;right:70px">Tu veux apprendre<br>ce genre de <em>motion&nbsp;?</em></div>
+ <div class="pill" id="pill"><span class="rv" data-r="19.9">Envoie-moi « MOTION » en message</span></div>
+</div>
+<div id="light" class="full"></div>
+<canvas id="grain" class="full" width="540" height="960"></canvas>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],cl=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,k)=>a+(b-a)*k;
+const io=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2},ex=x=>{x=cl(x);return x==1?1:1-Math.pow(2,-10*x)};
+const sine=x=>{x=cl(x);return .5-.5*Math.cos(Math.PI*x)};
+const P=(t,a,d)=>(t-a)/d;let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const WH='#F7F3F1',BX='#5C0F1E';
+const hx=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const mix=(a,b,k)=>{const A=hx(a),B=hx(b);return `rgb(${A.map((v,i)=>Math.round(lerp(v,B[i],k))).join(',')})`;};
+// ---------- temps-clés (source unique : exportés dans times.json) ----------
+const T={oh:.45,pfff:2.2,s1:3.0,b1:6.35,s2:6.4,hm:7.0,tab:7.3,st0:8.6,st1:9.6,s3:10.5,a2:10.55,tadam:11.25,s4:14.6,sun:14.75,over:15.0,hm2:15.35,nd:16.0,ndE:16.7,ok:16.85,end:18.7};
+T.hero=T.end+.11;T.land=T.end+1.46;const DUR=+(T.end+5.0).toFixed(2);
+// ---------- la vidéo filmée : 25 i/s, Point qui court ----------
+const FPS=25,SPAN=1024,X0=420;              // Point traverse la carte et revient par la gauche
+const V=(SPAN*6-130)/(T.b1+.25);            // vitesse (px/s) : il s'arrête pile à x=170 pour le tableau
+T.b2=+(T.a2+(SPAN*3+222)/V).toFixed(3);     // 2e course : il s'arrête au centre (x=392)
+function spd(t){if(t<T.b1)return 1;if(t<T.b1+.5)return 1-sine(P(t,T.b1,.5));if(t<T.a2)return 0;if(t<T.a2+.5)return sine(P(t,T.a2,.5));if(t<T.b2)return 1;if(t<T.b2+.5)return 1-sine(P(t,T.b2,.5));return 0;}
+const DT=.001,CUM=[0];for(let i=1;i*DT<=DUR+1;i++)CUM.push(CUM[i-1]+(spd((i-.5)*DT))*DT);
+const dist=t=>{if(t<=0)return t;const f=t/DT,i=Math.floor(f);return lerp(CUM[i],CUM[i+1]??CUM[i],f-i);};
+const xAt=t=>{const d=X0+V*dist(t);return ((d%SPAN)+SPAN)%SPAN-120;};
+const STRIDE=230;const phAt=t=>2*Math.PI*V*dist(t)/STRIDE;
+// vitesse d'obturation affichée (pas réels, du 1/1000 au 1/50)
+const STOPS=[1000,500,250,125,60,50];
+function shIdx(t){if(t<T.st0)return 0;return Math.min(5,1+Math.floor((t-T.st0)/((T.st1-T.st0)/5)+1e-6));}
+const STEPT=[1,2,3,4,5].map(i=>+(T.st0+(i-1)*(T.st1-T.st0)/5).toFixed(3));
+// pas de Point (pour le son) : à chaque demi-foulée, sur l'image 25 i/s où elle tombe
+const STEPS=[];{let last=Math.floor(V*dist(0)/(STRIDE/2));for(let f=1;f<DUR*FPS;f++){const tq=f/FPS,n=Math.floor(V*dist(tq)/(STRIDE/2));if(n!=last&&tq<T.end){const x=xAt(tq);STEPS.push([+tq.toFixed(3),+((x-392)/392).toFixed(2),x>-40&&x<824?1:0]);}last=n;}}
+window.TIMES=Object.assign({},T,{V:+V.toFixed(1),shutter:STEPT,steps:STEPS,dur:DUR});
+const SH={circle:{hw:94,ey:-12}};
+function eyesSVG(e,col,ink,look,ox,oy,sq,bk){const [lx,ly]=look||[0,0];const E=[[-34+ox,-12+oy],[34+ox,-12+oy]];let s='';
+ const pup=(x,y,r=12,dx=lx,dy=ly)=>`<circle cx="${x+dx*8}" cy="${y+dy*8}" r="${r}" fill="${col}"/><circle cx="${x+dx*8-r*.38}" cy="${y+dy*8-r*.38}" r="${r*.3}" fill="${ink}"/>`;
+ const ell=(x,y,rx=23,ry=28)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry*(1-sq*.6)}" fill="${ink}"/>`;
+ const brow=(x1,y1,x2,y2)=>`<path d="M${x1+ox} ${y1+oy} L${x2+ox} ${y2+oy}" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+ const lid=(x,y,k)=>`<rect x="${x-25}" y="${y-31}" width="50" height="${62*k}" fill="${col}"/>`;
+ if(bk>.92)return E.map(([x,y])=>`<path d="M${x-18} ${y} L${x+18} ${y}" stroke="${ink}" stroke-width="8" stroke-linecap="round"/>`).join('');
+ switch(e){
+  case 'content': return E.map(([x,y])=>`<path d="M${x-17} ${y+6} Q${x} ${y-20} ${x+17} ${y+6}" fill="none" stroke="${ink}" stroke-width="9" stroke-linecap="round"/>`).join('');
+  case 'surpris': s=E.map(([x,y])=>ell(x,y-3,24,31)+pup(x,y-3,8,lx*.5,ly*.5)).join('')+brow(-50,-62,-20,-66)+brow(20,-66,50,-62);break;
+  case 'concentre': s=E.map(([x,y])=>ell(x,y)+pup(x,y+4,11)+lid(x,y,.38)).join('')+brow(-52,-50,-18,-52)+brow(18,-52,52,-50);break;
+  case 'plisse': s=E.map(([x,y])=>ell(x,y)+pup(x,y,11)+lid(x,y,.6)).join('')+brow(-52,-40,-18,-44)+brow(18,-44,52,-40);break;
+  case 'perplexe': s=E.map(([x,y],i)=>ell(x,y-(i?4:0),23,i?31:26)+pup(x,y-(i?4:0),11)+(i?'':lid(x,y,.3))).join('')+brow(-52,-44,-18,-46)+brow(18,-62,52,-70);break;
+  default: s=E.map(([x,y])=>ell(x,y)+pup(x,y)).join('');
+ }
+ if(bk>0)s+=E.map(([x,y])=>`<rect x="${x-26}" y="${y-33}" width="52" height="${66*bk}" fill="${col}"/>`).join('');
+ return s;}
+function chr(o){const col=o.col,ink=o.ink,sq=o.sq||0,G=SH.circle,tn=o.turn||0;
+ const L=d=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="${o.limbs??1}"/>`;
+ const sw=o.arm||0,hw=G.hw,k=o.runK||0,ph=o.run||0;let s='';
+ if(k>0.01){ // course : jambes en ciseaux, bras opposés
+  [0,1].forEach(i=>{const p=ph+i*Math.PI,hx_=i?-10:10,fx=Math.sin(p)*48*k,lift=Math.max(0,Math.cos(p))*30*k,fy=154-lift;
+   s+=L(`M${hx_} 92 Q${(hx_+fx)/2+16*k} ${124-lift*.3} ${hx_+fx} ${fy}`)+L(`M${hx_+fx} ${fy} L${hx_+fx+17} ${fy}`);});
+  [-1,1].forEach(sg=>{const a=Math.sin(ph+(sg>0?0:Math.PI))*34*k;s+=L(`M${sg*hw} 28 Q${sg*(hw+18)+a*.3} 54 ${sg*(hw+6)+a} 80`);});
+ }else{
+  s+=L(`M-28 94 L-30 146 Q-31 155 -46 155`)+L(`M28 94 L30 146 Q31 155 46 155`);
+  s+=L(`M${-hw} 30 Q${-hw-28-sw*4} ${58-sw*6} ${-hw-16-sw*6} ${86-sw*10}`)+L(`M${hw} 30 Q${hw+28+sw*4} ${58-sw*6} ${hw+16+sw*6} ${86-sw*10}`);}
+ const body=`<ellipse cx="0" cy="${100*sq}" rx="${100*(1+sq)}" ry="${100*(1-sq)}" fill="${col}"/>`;
+ const ey=G.ey+12+100*sq;
+ const gk=o.glyphK||0;const gl=gk>0?`<text x="104" y="-70" transform="translate(130 -120) scale(${lerp(.86,1,gk)}) translate(-130 120)" opacity="${gk}" style="font:700 110px BG;font-stretch:80%" fill="${col}">${o.glyph}</text>`:'';
+ return s+body+`<g opacity="${o.eyes??1}">${eyesSVG(o.e||'neutre',col,ink,o.look,tn*20,ey,sq,o.blink||0)}</g>`+gl;}
+// ---------- caméra 3D du décor (sol) ----------
+let CAM={};
+function camAt(t){const k=sine(P(t,0,20));return {p:(21+1.2*k)*Math.PI/180,D:1500-40*k,f:1300,cx:540,cy:1040,yaw:.016*Math.sin(2*Math.PI*t/13)};}
+function pr(X,Y,Z){const c=CAM,cy_=Math.cos(c.yaw),sy=Math.sin(c.yaw);const x=X*cy_-Z*sy,z=X*sy+Z*cy_;
+ const cp=Math.cos(c.p),sp=Math.sin(c.p);const py=Y-c.D*sp,pz=z+c.D*cp;const yu=py*cp+pz*sp,zf=-py*sp+pz*cp;const s=c.f/zf;return [c.cx+x*s,c.cy-yu*s,s,zf];}
+// ---------- texte : apparition mot à mot ----------
+const W=[];$$('.rv').forEach(el=>{const a=+el.dataset.r;let i=0;
+ const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType==3){const f=document.createDocumentFragment();c.textContent.split(/( )/).forEach(p=>{if(p==' '){f.append(' ');return}if(!p)return;const s=document.createElement('span');s.className='wd';s.textContent=p;f.append(s);W.push([s,a+0.075*i++,el]);});c.replaceWith(f);}else walk(c);});};walk(el);});
+const LABS=$$('.lab').map(e=>[e,+e.dataset.r]);const X=$$('[data-x]').map(e=>[e,+e.dataset.x,+(e.dataset.r||0)]);
+// ---------- vie : clignements ----------
+const BL=[1.3,4.1,5.6,8.1,10.1,12.6,14.2,17.4];
+function blinkAt(t){let k=0;BL.forEach(b=>{const d=(t-b)/.09;if(d>-1&&d<1.6)k=Math.max(k,d<0?1+d:Math.max(0,1-(d)/1.6))});return k;}
+// ---------- sol ----------
+const fl=$('#floor').getContext('2d'),mo=$('#motes').getContext('2d');
+const MOTES=[];for(let i=0;i<34;i++)MOTES.push([lerp(-800,800,rnd()),lerp(20,520,rnd()),lerp(-700,1300,rnd()),rnd()]);
+function drawFloor(t,alpha){fl.clearRect(0,0,1080,1920);if(alpha<=0)return;fl.globalAlpha=alpha;
+ const Z0=300,l=pr(-650,0,Z0),r=pr(650,0,Z0),n=pr(0,0,Z0-650),f=pr(0,0,Z0+650);
+ const rx=(r[0]-l[0])/2,ry=Math.max(4,(n[1]-f[1])/2),mx=(l[0]+r[0])/2,my=(n[1]+f[1])/2;
+ fl.save();fl.translate(mx,my);fl.scale(1,ry/rx);const g=fl.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'rgba(255,232,238,.10)');g.addColorStop(1,'rgba(255,232,238,0)');fl.fillStyle=g;fl.beginPath();fl.arc(0,0,rx,0,7);fl.fill();fl.restore();
+ const s0=pr(-420,0,120),s1=pr(420,0,120),s2=pr(0,0,40),s3=pr(0,0,200);
+ fl.save();fl.translate((s0[0]+s1[0])/2,(s2[1]+s3[1])/2);fl.scale(1,Math.max(.05,(s2[1]-s3[1])/(s1[0]-s0[0])));const sg=fl.createRadialGradient(0,0,0,0,0,(s1[0]-s0[0])/2);sg.addColorStop(0,'rgba(30,3,9,.30)');sg.addColorStop(1,'rgba(30,3,9,0)');fl.fillStyle=sg;fl.beginPath();fl.arc(0,0,(s1[0]-s0[0])/2,0,7);fl.fill();fl.restore();
+ fl.fillStyle='#F7F3F1';
+ for(let X=-975;X<=975;X+=75)for(let Z=-750;Z<=1950;Z+=75){const p=pr(X,0,Z);if(p[3]<80)continue;
+  const fog=cl(1-(Z+200)/2150)*cl(1-Math.abs(X)/1050),a=.20*fog*fog;if(a<.01)continue;fl.globalAlpha=alpha*a;fl.beginPath();fl.arc(p[0],p[1],Math.max(.8,2.4*p[2]),0,7);fl.fill();}
+ fl.globalAlpha=1;}
+function drawMotes(t,alpha){mo.clearRect(0,0,1080,1920);if(alpha<=0)return;
+ MOTES.forEach(([x,y,z,r],i)=>{const yy=y+((t*14*(.5+r))%500),xx=x+Math.sin(t*.3+i)*30;const p=pr(xx,(yy%540)+10,z);if(p[3]<60)return;
+  const rad=(1.2+3.5*r)*p[2]*1.4,a=alpha*(.10+.16*r)*cl(1-Math.abs(p[1]-900)/1100);
+  const g=mo.createRadialGradient(p[0],p[1],0,p[0],p[1],rad*2.2);g.addColorStop(0,`rgba(247,243,241,${a})`);g.addColorStop(1,'rgba(247,243,241,0)');mo.fillStyle=g;mo.beginPath();mo.arc(p[0],p[1],rad*2.2,0,7);mo.fill();});}
+// ---------- le plateau filmé (caméra fixe) ----------
+const rgba=a=>`rgba(92,15,30,${a.toFixed(3)})`;
+const q=(()=>{const R=600,f=340,camH=150,cx=392,cy=245;return (X,Y,Z)=>{const z=Z+R;return [cx+f*X/z,cy-f*(Y-camH)/z,f/z];};})();
+const FLOORY=q(0,0,0)[1],PS=q(0,155,0)[2],PY=q(0,155,0)[1];
+const poly=(pts,close)=>pts.map((p,i)=>{const v=q(...p);return (i?'L':'M')+v[0].toFixed(1)+' '+v[1].toFixed(1)}).join('')+(close?'Z':'');
+function plateSVG(){let g='';const st=`fill="none" stroke="${rgba(.42)}" stroke-linejoin="round" stroke-linecap="round"`;
+ const L=q(-3000,0,350),Rr=q(1100,0,350);
+ g+=`<path d="M-60 ${L[1].toFixed(1)}L844 ${Rr[1].toFixed(1)}L844 500L-60 500Z" fill="${rgba(.05)}"/>`;
+ for(let X_=-1400;X_<=1400;X_+=100)for(let Z=-390;Z<=330;Z+=80){const p=q(X_,0,Z);if(p[2]<=0||p[1]>450||p[0]<-20||p[0]>804)continue;g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(3.2*p[2]*1.6).toFixed(2)}" fill="${rgba(.2)}"/>`;}
+ g+=`<path d="${poly([[-3000,0,350],[1100,0,350]])}" ${st} stroke-width="2.5"/>`;
+ g+=`<path d="${poly([[420,0,350],[420,320,350],[570,320,350],[570,0,350]])}" ${st} stroke-width="3"/>`;
+ const k=q(555,150,350);g+=`<circle cx="${k[0]}" cy="${k[1]}" r="${(9*k[2]).toFixed(2)}" fill="${rgba(.42)}"/>`;
+ g+=`<path d="${poly([[-700,165,350],[-500,165,350],[-500,290,350],[-700,290,350]],1)}" ${st} stroke-width="3"/>`;
+ g+=`<path d="${poly([[-685,180,350],[-630,240,350],[-595,212,350],[-565,236,350],[-515,180,350]])}" ${st} stroke-width="2.5" opacity=".8"/>`;
+ g+=`<path d="${poly([[-80,165,350],[60,165,350],[60,265,350],[-80,265,350]],1)}" ${st} stroke-width="3"/>`;
+ g+=`<path d="${poly([[-60,190,350],[40,190,350]])} ${poly([[-60,215,350],[20,215,350]])} ${poly([[-60,240,350],[30,240,350]])}" ${st} stroke-width="2.5" opacity=".7"/>`;
+ return g;}
+const PLATE=plateSVG();
+const ff=v=>String(v).padStart(2,'0');
+function tcStr(sec){const fr=Math.floor(sec*25+1e-6);const S=Math.floor(fr/25);return `${ff(Math.floor(S/3600))}:${ff(Math.floor(S/60)%60)}:${ff(S%60)}:${ff(fr%25)}`;}
+function hudSVG(t,si,nd){const tc=tcStr(1504+t);const h=`25 I/S · 1/${STOPS[si]}${nd?' · ND':''}`;
+ const rec=.55+.45*Math.cos(2*Math.PI*t/1.6);
+ return `<g fill="none" stroke="${BX}" stroke-width="3" opacity=".55"><path d="M20 44V20H44M740 20H764V44M20 397V421H44M764 397V421H740"/></g>
+ <text x="40" y="60" style="font:600 25px GM;letter-spacing:.08em;fill:${BX}">${h}</text>
+ <circle cx="652" cy="51" r="7" fill="${BX}" opacity="${rec.toFixed(3)}"/><text x="744" y="60" text-anchor="end" style="font:500 25px GM;letter-spacing:.06em;fill:${BX};opacity:.7">REC</text>
+ <text x="744" y="404" text-anchor="end" style="font:500 25px GM;letter-spacing:.06em;fill:${BX};opacity:.7">${tc}</text>`;}
+// ---------- état de Point (dans l'image filmée : échantillonné à 25 i/s) ----------
+function pointAt(t){const x=xAt(t),k=spd(t),ph=phAt(t),br=Math.sin(t*2.1)*.012;
+ let e='neutre',look=[.6,0],o={};
+ if(t<T.oh){e='neutre';look=[.7,-.1];}
+ else if(t<T.pfff){e='surpris';look=[-.5,-.2];o.glyph='!';o.glyphK=1-sine(P(t,1.5,.35));o.sq=-.05*Math.sin(Math.PI*cl(P(t,T.oh,.25)));}
+ else if(t<T.b1){e='perplexe';look=[-.5,-.1];}
+ else if(t<T.hm){e='perplexe';look=[.2,0];}
+ else if(t<T.st1+.15){e='concentre';look=t<T.tab?[.6,.2]:[.8,.25];}
+ else if(t<T.a2){e='neutre';look=[.8,.1];}
+ else if(t<T.b2+.4){e=k>.5?'neutre':'content';look=[.7,-.1];}
+ else if(t<T.sun+.2){e='neutre';look=[.3,-.2];}
+ else if(t<T.ok){e='plisse';look=[.7,-.8];}
+ else {e=t<T.end-.25?'content':'neutre';look=[.3,-.3];o.arm=t<T.end-.3?1.3*Math.sin(Math.PI*cl(P(t,T.ok,.9))):0;}
+ return Object.assign({x,y:PY-7*k*Math.abs(Math.sin(ph)),s:PS,e,look,turn:.7*k,run:ph,runK:k},o,{sq:(o.sq||0)+br*(1-k)});}
+function ptSVG(p,col,ink,blink,op){return `<g transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.s.toFixed(4)})" opacity="${op}">${chr(Object.assign({col,ink,blink},p))}</g>`;}
+const shadow=(x,a)=>`<ellipse cx="${x.toFixed(1)}" cy="${FLOORY.toFixed(1)}" rx="${(80*PS).toFixed(1)}" ry="${(14*PS).toFixed(1)}" fill="${rgba(.14*a)}"/>`;
+// ---------- tableau (dans la carte) ----------
+function tableSVG(t){const a=sine(P(t,T.tab,.5))*(1-sine(P(t,T.s3-.1,.45)));if(a<=0)return '';
+ const rows=[['25 I/S','1/50 S'],['30 I/S','1/60 S'],['50 I/S','1/100 S']];
+ let g=`<g opacity="${a.toFixed(3)}"><rect x="300" y="96" width="444" height="268" rx="16" fill="${WH}" opacity=".94"/><rect x="300" y="96" width="444" height="268" rx="16" fill="none" stroke="${BX}" stroke-width="2" opacity=".25"/>`;
+ g+=`<text x="330" y="140" style="font:500 25px GM;letter-spacing:.1em" fill="${BX}" opacity=".7">CADENCE</text><text x="714" y="140" text-anchor="end" style="font:500 25px GM;letter-spacing:.1em" fill="${BX}" opacity=".7">VITESSE</text>`;
+ rows.forEach((r,i)=>{const k=ex(P(t,T.tab+.25+.3*i,.8)),y=192+i*56;
+  g+=`<g opacity="${cl(k*1.4).toFixed(3)}" transform="translate(0 ${((1-k)*14).toFixed(1)})"><text x="330" y="${y}" style="font:600 38px GM" fill="${BX}">${r[0]}</text><path d="M498 ${y-12}h44m-12 -9l12 9l-12 9" fill="none" stroke="${BX}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/><text x="714" y="${y}" text-anchor="end" style="font:600 38px GM" fill="${BX}">${r[1]}</text></g>`;});
+ const hk=sine(P(t,T.st1,.4));if(hk>0)g+=`<rect x="314" y="${192-40}" width="416" height="54" rx="12" fill="none" stroke="${BX}" stroke-width="3" opacity="${(.8*hk).toFixed(3)}"/>`;
+ g+=`<text x="330" y="${192+2*56+48}" style="font:500 25px GM;letter-spacing:.06em" fill="${BX}" opacity=".7">= 1 / (2 × CADENCE)</text>`;
+ return g+'</g>';}
+// ---------- plein soleil puis filtre ND (dans la carte) ----------
+function sunSVG(t){const a=sine(P(t,T.sun,.5))*(1-sine(P(t,T.end-.2,.4)));if(a<=0)return '';const cx=690,cy=152,r=24;let g=`<g opacity="${a.toFixed(3)}"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${BX}" stroke-width="4"/>`;
+ for(let i=0;i<8;i++){const an=i*Math.PI/4+t*.15;g+=`<path d="M${cx+Math.cos(an)*(r+9)} ${cy+Math.sin(an)*(r+9)}L${cx+Math.cos(an)*(r+20)} ${cy+Math.sin(an)*(r+20)}" stroke="${BX}" stroke-width="4" stroke-linecap="round"/>`;}
+ return g+'</g>';}
+const overK=t=>sine(P(t,T.over,.6));const ndK=t=>io(P(t,T.nd,T.ndE-T.nd));
+function washSVG(t){const ok=overK(t);if(ok<=0)return '';const nk=ndK(t),ex_=lerp(-60,844,nk);let g='';
+ if(ex_<784){g+=`<g><rect x="${Math.max(0,ex_).toFixed(1)}" y="0" width="${(784-Math.max(0,ex_)).toFixed(1)}" height="441" fill="${WH}" opacity="${(.82*ok).toFixed(3)}"/><rect x="${Math.max(0,ex_).toFixed(1)}" y="0" width="${(784-Math.max(0,ex_)).toFixed(1)}" height="441" fill="url(#zeb)" opacity="${(.16*ok).toFixed(3)}"/></g>`;}
+ if(nk>0){const fade=1-sine(P(t,T.ndE-.05,.4));
+  g+=`<rect x="${(ex_-420).toFixed(1)}" y="0" width="420" height="441" fill="url(#ndg)" opacity="${fade.toFixed(3)}"/><path d="M${ex_.toFixed(1)} 0V441" stroke="${BX}" stroke-width="3" opacity="${(.55*fade).toFixed(3)}"/>`;
+  g+=`<g opacity="${fade.toFixed(3)}"><rect x="${(ex_-74).toFixed(1)}" y="196" width="60" height="44" rx="8" fill="${BX}"/><text x="${(ex_-44).toFixed(1)}" y="227" text-anchor="middle" style="font:600 25px GM" fill="${WH}">ND</text></g>`;}
+ return g;}
+// ---------- panneaux sous la carte ----------
+const PY0=1094,PH=156;
+const panelBg=a=>`<rect x="148" y="${PY0}" width="784" height="${PH}" rx="18" fill="rgba(30,3,9,.30)" opacity="${a.toFixed(3)}"/>`;
+const lab=(x,y,s,anc='start',op=.7)=>`<text x="${x}" y="${y}" text-anchor="${anc}" style="font:500 25px GM;letter-spacing:.12em" fill="${WH}" opacity="${op}">${s}</text>`;
+const big=(x,y,s,anc='start',op=1)=>`<text x="${x}" y="${y}" text-anchor="${anc}" style="font:600 50px GM" fill="${WH}" opacity="${op}">${s}</text>`;
+const mark=(x,y,ok,a)=>ok?`<path d="M${x-12} ${y}l9 9l17-19" fill="none" stroke="${WH}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="${a}"/>`:`<path d="M${x-10} ${y-10}l20 20M${x+10} ${y-10}l-20 20" stroke="${WH}" stroke-width="4.5" stroke-linecap="round" opacity="${a}"/>`;
+function panelA(t,a,si){if(a<=0)return '';const sh=1/STOPS[si],ang=Math.round(360*FPS*sh);
+ // angle affiché qui glisse doucement d'un cran à l'autre
+ const lastStep=si>0?STEPT[si-1]:-9,prevAng=si>0?360*FPS/STOPS[si-1]:ang,ak=io(P(t,lastStep,.18)),angD=lerp(prevAng,ang,ak);
+ const cx=236,cy=1172,r=50,rot=t*40;let g=`<g opacity="${a.toFixed(3)}">`;
+ // obturateur rotatif : la pale pleine cache l'image, l'ouverture (angle) la laisse passer
+ const pa=d=>[cx+r*Math.sin(d*Math.PI/180),cy-r*Math.cos(d*Math.PI/180)];const a0=rot+angD,a1=rot+360;const A=pa(a0),B=pa(a1);
+ g+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${WH}" stroke-width="2" opacity=".45"/>`;
+ g+=`<path d="M${cx} ${cy}L${A[0].toFixed(1)} ${A[1].toFixed(1)}A${r} ${r} 0 ${360-angD>180?1:0} 1 ${B[0].toFixed(1)} ${B[1].toFixed(1)}Z" fill="${WH}" opacity=".82"/>`;
+ g+=`<circle cx="${cx}" cy="${cy}" r="5" fill="${BX}"/>`;
+ g+=lab(306,1146,'ANGLE')+big(306,1210,Math.round(angD)+'°');
+ g+=lab(520,1146,'EXPOSITION')+lab(884,1146,'1/'+STOPS[si]+' S','end',.95);
+ const x0=520,w=91,n=4,fill=Math.max(3,w*lerp(FPS/(si>0?STOPS[si-1]:STOPS[si]),FPS*sh,ak));
+ for(let i=0;i<n;i++){g+=`<rect x="${x0+i*w+3}" y="1166" width="${w-6}" height="46" rx="6" fill="none" stroke="${WH}" stroke-width="2" opacity=".4"/><rect x="${x0+i*w+3}" y="1166" width="${Math.min(w-6,fill).toFixed(1)}" height="46" rx="${fill>12?6:1.5}" fill="${WH}" opacity=".85"/>`;}
+ g+=lab(520,1240,'1 CASE = 1 IMAGE','start',.55);
+ return g+'</g>';}
+function panelB(t,a){if(a<=0)return '';let g=`<g opacity="${a.toFixed(3)}">`;
+ g+=lab(196,1146,'SACCADÉ')+lab(540,1146,'NATUREL','middle',.95)+lab(884,1146,'TROP FLOU','end');
+ g+=`<path d="M200 1182H880" stroke="${WH}" stroke-width="2" opacity=".45"/>`;
+ [200,540,880].forEach(x=>g+=`<path d="M${x} 1172V1192" stroke="${WH}" stroke-width="3" opacity=".7" stroke-linecap="round"/>`);
+ const nk=io(P(t,T.s3+.6,.9)),nx=lerp(200,540,nk);g+=`<circle cx="${nx.toFixed(1)}" cy="1182" r="11" fill="${WH}"/>`;
+ g+=lab(196,1236,'1/1000 S','start',.55)+lab(540,1236,'1/50 S','middle',.95)+lab(884,1236,'PLUS LENT','end',.55);
+ if(nk>.98)g+=mark(640,1140,1,sine(P(t,T.s3+1.5,.3)).toFixed(3));
+ return g+'</g>';}
+function panelC(t,a){if(a<=0)return '';const ok=overK(t),nk=ndK(t),v=ok*(1-nk);let g=`<g opacity="${a.toFixed(3)}">`;
+ g+=lab(196,1146,'EXPOSITION')+lab(884,1146,nk>.5?'1/50 S · ND':'1/50 S','end',.95);
+ const xs=380,xe=850,xm=(xs+xe)/2;g+=`<path d="M${xs} 1190H${xe}" stroke="${WH}" stroke-width="2" opacity=".45"/>`;
+ for(let i=-3;i<=3;i++){const x=xm+i*(xe-xm)/3;g+=`<path d="M${x} ${i?1180:1172}V${i?1200:1208}" stroke="${WH}" stroke-width="${i?2:3}" opacity="${i?.5:.85}" stroke-linecap="round"/>`;}
+ g+=lab(xs-24,1199,'−','end',.7)+lab(xe+24,1199,'+','start',.7);
+ const nx=xm+v*2.7*(xe-xm)/3;g+=`<path d="M${nx.toFixed(1)} 1166l-11 -16h22z" fill="${WH}"/>`;
+ g+=lab(xm,1240,'0','middle',.6);
+ const sa=cl(ok*1.2)*(1-cl(nk*2)),oa=sine(P(t,T.ndE,.3));
+ g+=`<g opacity="${sa.toFixed(3)}">${lab(196,1206,'TROP','start',.95)}${lab(196,1238,'CLAIR','start',.95)}</g>`;
+ g+=`<g opacity="${oa.toFixed(3)}">${mark(222,1206,1,1)}</g>`;
+ return g+'</g>';}
+// ---------- grain + signature ----------
+const g=$('#grain').getContext('2d'),img=g.createImageData(540,960);
+const L1=$('#p1').getTotalLength(),L2=$('#p2').getTotalLength();$('#p1').style.strokeDasharray=L1;$('#p2').style.strokeDasharray=L2;
+const SIG={x:340+(470-60)*400/430,y:556+(400-95)*400/430,r:9*400/430};
+const card=$('#card'),cvg=$('#cvg'),cvt=$('#cvt'),ptc=$('#ptc'),mbf=$('#mbf');
+window.render=function(t){
+ seed=1+Math.floor(t*30)*7919;for(let i=0;i<img.data.length;i+=4){const v=rnd()*255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}g.putImageData(img,0,0);
+ CAM=camAt(t);
+ const outK=sine(P(t,T.end,.8)),stA=1-outK;
+ drawFloor(t,stA*.9+.1);drawMotes(t,stA);
+ W.forEach(([s,a])=>{const k=ex(P(t,a,1.0));s.style.opacity=cl(P(t,a,.5));s.style.transform=`translateY(${(1-k)*36}px)`;s.style.filter=k<.995?`blur(${(1-k)*14}px)`:'none';});
+ LABS.forEach(([e,a])=>e.style.setProperty('--k',io(P(t,a+.1,1.2))));
+ X.forEach(([e,a])=>{const o=sine(P(t,a,.6));e.style.opacity=1-o;e.style.filter=o>0&&o<1?`blur(${o*12}px)`:'none';e.style.transform=`translateY(${-o*28}px)`;e.style.visibility=o>=1?'hidden':'visible';});
+ const dx=3*Math.sin(2*Math.PI*t/9),dy=5*Math.sin(2*Math.PI*t/7)-outK*20,cs=1-.04*outK;
+ const CX=148+dx,CY=628+dy;
+ card.style.transform=`translate(${dx.toFixed(2)}px,${dy.toFixed(2)}px) scale(${cs})`;card.style.opacity=stA;card.style.filter=outK>0?`blur(${outK*10}px)`:'none';card.style.visibility=stA<=0?'hidden':'visible';
+ // l'image filmée : une image toutes les 1/25 s
+ const fi=Math.floor(t*FPS+1e-6),tq=fi/FPS,si=shIdx(t),sh=1/STOPS[si];
+ const pt=pointAt(tq);const inCard=t<T.end-.01;
+ let gh='';const ghA=1-sine(P(t,T.s2-.3,.5));
+ if(inCard&&ghA>0)[.36,.22,.12,.06].forEach((op,k)=>{const tk=(fi-k-1)/FPS,pk=pointAt(tk);pk.glyphK=0;if(pk.x<pt.x&&pt.x-pk.x<200)gh=ptSVG(pk,BX,WH,0,(op*ghA).toFixed(3))+gh;});
+ cvg.innerHTML=PLATE+(inCard?shadow(pt.x,1):'')+gh;
+ // flou de mouvement : longueur = vitesse × temps d'exposition (horizontal)
+ const vpx=V*spd(tq+sh/2),smear=vpx*sh;mbf.setAttribute('stdDeviation',`${(smear/3.4).toFixed(2)} 0`);if(smear>.6)ptc.setAttribute('filter','url(#mb)');else ptc.removeAttribute('filter');
+ ptc.innerHTML=inCard?ptSVG(Object.assign({},pt,{x:pt.x+smear/2}),BX,WH,blinkAt(tq),1):'';
+ cvt.innerHTML=tableSVG(t)+sunSVG(t)+washSVG(t)+hudSVG(t,si,ndK(t)>.5);
+ // panneaux
+ const aA=1-sine(P(t,T.s3+.1,.5)),aB=sine(P(t,T.s3+.3,.5))*(1-sine(P(t,T.s4+.05,.5))),aC=sine(P(t,T.s4+.25,.5))*stA;
+ $('#tlg').innerHTML=panelBg(stA)+panelA(t,aA,si)+panelB(t,aB)+panelC(t,aC);$('#tlg').style.filter=outK>0?`blur(${outK*10}px)`:'none';
+ const ptE=$('#pt');
+ if(!inCard){ // il sort de l'image et devient le point de « hc. »
+  const p0=pointAt(T.end-.02);const sx=CX+p0.x,sy=CY+p0.y;const k=io(P(t,T.hero,T.land-T.hero));const ck=cl(P(t,T.end,.45));
+  const col=mix(BX,WH,ck),ink=mix(WH,BX,ck);const ant=Math.sin(Math.PI*cl(P(t,T.hero,.3)))*.05;
+  const cx=lerp(sx,SIG.x,k),cy=lerp(sy,SIG.y,k)-Math.sin(Math.PI*k)*90,sc=lerp(p0.s,SIG.r/100,k);
+  ptE.setAttribute('transform',`translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${sc.toFixed(4)})`);
+  ptE.innerHTML=chr({col,ink,sq:ant,limbs:1-cl((k-.3)*2.2),eyes:1-cl((k-.55)*2.5),e:'content',look:[.4,-.4],blink:0,arm:.6});
+  ptE.style.visibility=t>=T.land?'hidden':'visible';}
+ else{ptE.innerHTML='';}
+ $('#p1').style.strokeDashoffset=L1*(1-io(P(t,T.end+.28,.95)));$('#p2').style.strokeDashoffset=L2*(1-io(P(t,T.end+1.04,.36)));
+ const ld=P(t,T.land,.5);$('#sigdot').setAttribute('cx',SIG.x);$('#sigdot').setAttribute('cy',SIG.y);$('#sigdot').setAttribute('r',t>=T.land?SIG.r*(1+.35*Math.sin(Math.PI*cl(ld))*(1-cl(ld))):0);
+ const pk=ex(P(t,T.end+1.2,1));$('#pill').style.opacity=pk;$('#pill').style.borderColor=`rgba(247,243,241,${.6*pk})`;$('#pill').style.transform=`translateX(-50%) translateY(${(1-pk)*12}px)`;
+};
+window.render(0);
+</script></body></html>
