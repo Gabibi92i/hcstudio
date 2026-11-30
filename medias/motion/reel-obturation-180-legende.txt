@@ -1,0 +1,22 @@
+Ta vidéo saccade. C'est ta vitesse d'obturation.
+
+(Rien à voir avec la règle des 180° de l'axe caméra déjà postée : ici, on parle de l'obturateur.)
+
+La règle de l'obturateur à 180° : vitesse d'obturation ≈ 1 / (2 × cadence).
+
+Les astuces :
+→ 25 i/s → 1/50 s
+→ 30 i/s → 1/60 s
+→ 50 i/s → 1/100 s
+→ Chaque image capte alors un léger flou de mouvement : le mouvement paraît fluide et naturel, proche du rendu cinéma.
+→ Trop rapide (ex. 1/1000 s) : chaque image est figée et nette, le mouvement saccade. C'est l'« effet stroboscopique ».
+→ Trop lent : les mouvements deviennent trop flous.
+→ En plein soleil, pour garder 1/50 s sans surexposer, ajoute un filtre ND (densité neutre) devant l'objectif : il assombrit l'image sans changer ses couleurs.
+
+Enregistre ce post pour ton prochain tournage, et partage-le à quelqu'un dont les vidéos saccadent.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#tournage #astucevideo #vitessedobturation #filtrend #motiondesign
+
+Texte alternatif : Animation bordeaux et blanc. Sur l'écran d'une caméra réglée à 25 i/s et 1/1000 s, Point, une mascotte ronde, court par à-coups : ses positions successives restent nettes et figées, comme un effet stroboscopique. Point est surpris puis perplexe. Il s'arrête devant un tableau : 25 i/s → 1/50 s, 30 i/s → 1/60 s, 50 i/s → 1/100 s, soit 1 / (2 × cadence). Un obturateur rotatif s'ouvre de 9° à 180°. À 1/50 s, Point court à nouveau avec un léger flou de mouvement fluide, sur une échelle allant de « saccadé » à « trop flou ». En plein soleil, l'image devient trop claire ; un filtre ND glisse devant et l'exposition revient à zéro. Fin : « Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message » et Point devient le point de la signature hc.
