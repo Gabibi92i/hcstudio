@@ -1,0 +1,17 @@
+Ton écran te ment sur l'exposition.
+
+L'écran de ton appareil dépend de sa propre luminosité (et de la lumière autour de toi) : une photo trop claire peut y paraître correcte. L'histogramme, lui, ne dépend pas de l'écran.
+Comment le lire :
+1. Il montre combien de pixels il y a à chaque luminosité : les noirs à gauche, puis les ombres, les tons moyens, les hautes lumières, et les blancs à droite.
+2. Une montagne collée au bord droit (avec un pic contre le bord) = hautes lumières brûlées : du blanc pur, les détails sont perdus et ne se récupèrent pas au montage.
+3. Collée au bord gauche = ombres bouchées : du noir sans détail.
+4. Pour corriger, baisse l'exposition (correction d'exposition, vitesse ou ISO) jusqu'à ce que la montagne se décolle du bord. Dans l'exemple, −1 suffit.
+5. Il n'y a pas de « bonne forme » unique : une scène de nuit penche naturellement à gauche, une scène de neige à droite. Ce qu'on surveille, ce sont les bords.
+
+Enregistre ce reel pour ta prochaine sortie photo, et partage-le à quelqu'un qui se fie à son écran.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#histogramme #exposition #photographie #astucephoto #apprendrelaphoto
+
+Texte alternatif : Animation sur fond bordeaux. L'écran d'un appareil photo montre Point, une mascotte ronde aux grands yeux, dans un paysage avec un arbre ; l'image paraît correcte, mais sous l'écran l'histogramme est collé au bord droit avec un pic qui déborde, et Point s'étonne. Le ciel clignote : les nuages ont disparu, « détails perdus ». Un curseur balaie l'histogramme du noir au blanc et fait apparaître les zones : noirs, ombres, tons moyens, hautes lumières, blancs. L'exposition descend à −3 : l'image s'assombrit et l'histogramme se colle à gauche. Elle remonte à −1 : les nuages réapparaissent, l'histogramme se décolle des deux bords, coche validée et Point est content. L'image devient une scène de nuit (histogramme à gauche, coche) puis de neige (histogramme à droite, coche). Point devient le point de la signature « hc. ».
