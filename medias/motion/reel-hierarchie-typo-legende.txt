@@ -1,0 +1,21 @@
+On ne sait pas quoi lire en premier.
+
+Quand tous les textes ont la même taille et la même graisse, l'œil ne sait pas par où commencer. La solution : une hiérarchie typographique.
+
+1. Crée 3 niveaux : titre, sous-titre, texte.
+2. Fais des écarts francs de taille : pas 16 contre 17 px, mais un titre nettement plus grand que le texte.
+3. Joue aussi sur la graisse (gras / regular) et sur la couleur ou l'opacité.
+4. Donne de l'espace autour de chaque niveau pour regrouper ce qui va ensemble.
+5. Le lecteur doit comprendre l'ordre de lecture en un coup d'œil.
+
+Le test simple : plisse les yeux (ou floute l'écran). Tu dois encore voir ce qui est le plus important.
+
+(L'affiche du reel est un exemple, pas un vrai événement.)
+
+Enregistre ce reel pour ta prochaine affiche, et partage-le à quelqu'un dont les visuels mettent tout au même niveau.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#typographie #hierarchievisuelle #graphisme #designgraphique #webdesign
+
+Texte alternatif : Animation sur fond bordeaux. Point, une mascotte ronde aux grands yeux, regarde une affiche d'exemple où tout le texte a la même taille et la même graisse : son regard saute d'une ligne à l'autre et un point d'interrogation apparaît. Le titre grandit d'un seul pixel, rien ne change, Point soupire. Puis le titre passe à 84 px en gras, le sous-titre s'épaissit, le texte s'éclaircit et des espaces séparent les niveaux numérotés 1, 2 et 3. Un trait suit l'ordre de lecture 1, 2, 3 avec une coche et Point est content. Enfin l'affiche se floute pendant que Point plisse les yeux : le titre reste lisible, coche. Point devient le point de la signature « hc. ».
