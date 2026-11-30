@@ -1,0 +1,16 @@
+Ton ralenti saccade ? Il te manque des images.
+
+Les astuces :
+→ Pour un ralenti fluide, filme à une cadence plus haute que celle de ta timeline, puis lis le clip à la cadence de la timeline.
+→ Exemple avec une timeline à 25 i/s : filmé à 50 i/s → ralenti ×2 (50 %). Filmé à 100 i/s → ralenti ×4 (25 %).
+→ Si tu ralentis un clip filmé à 25 i/s, le logiciel doit répéter des images (doublons) ou en inventer : ça saccade, ou ça crée des artefacts.
+→ Pense à l'obturation : environ 1 / (2 × cadence de tournage). Exemple : 1/100 s à 50 i/s.
+→ Une obturation plus rapide laisse entrer moins de lumière : prévois d'éclairer plus.
+
+Enregistre ce post pour ton prochain tournage, et partage-le à quelqu'un dont les ralentis saccadent.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#ralenti #slowmotion #tournage #astucevideo #montagevideo
+
+Texte alternatif : Animation bordeaux et blanc. Sur un moniteur, Point, une mascotte ronde, saute au ralenti à 50 % d'un clip filmé à 25 i/s : le mouvement saccade. Dessous, une pellicule montre chaque image en double. Point est surpris, puis perplexe. Le clip passe à 50 i/s : la pellicule n'a plus de doublons et le saut devient fluide ; Point est content. Un tableau donne l'exemple d'une timeline à 25 i/s : 50 i/s → 50 %, ×2 ; 100 i/s → 25 %, ×4. Puis l'obturation passe à 1/100 s, soit environ 1 / (2 × cadence) : l'image s'assombrit, une lampe s'allume et la lumière revient. Fin : « Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message » et Point devient le point de la signature hc.
