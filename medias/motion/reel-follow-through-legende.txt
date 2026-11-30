@@ -1,0 +1,16 @@
+Ton animation s'arrête comme un robot.
+
+C'est le follow-through et le chevauchement (overlapping action), un des 12 principes de l'animation décrits par Frank Thomas et Ollie Johnston dans « The Illusion of Life » (1981).
+1. Quand un objet s'arrête, ses parties souples (cheveux, queue, antenne, vêtement) continuent un peu leur mouvement, puis reviennent.
+2. Toutes les parties ne bougent pas en même temps : elles se décalent. C'est le chevauchement.
+3. En motion design, imite-le avec un léger dépassement (overshoot) puis un retour : par exemple, ta valeur monte à 110 % avant de se poser à 100 %.
+4. Et décale de quelques images les éléments d'un groupe (titre, sous-titre, bouton) au lieu de les faire arriver ensemble.
+Sans ça, l'arrêt paraît mécanique.
+
+Enregistre ce reel pour ta prochaine animation, et partage-le à quelqu'un dont les titres arrivent tous en même temps.
+
+Tu veux apprendre ce genre de motion ? Envoie-moi « MOTION » en message.
+
+#motiondesign #animation #followthrough #astucemotion #aftereffects
+
+Texte alternatif : Animation sur fond bordeaux. Point, une mascotte ronde aux grands yeux avec une petite antenne, glisse puis s'arrête net : son antenne reste figée et la courbe de vitesse se casse en angle, Point affiche un point d'interrogation. Il refait le même mouvement : cette fois l'antenne continue, dépasse puis revient, et la courbe ondule avant de se poser. Ensuite un bloc d'interface entre avec un léger dépassement à 110 % puis revient à 100 %. Enfin trois cartes de texte arrivent d'abord en même temps, puis décalées de 6 images chacune. Point devient le point de la signature « hc. ».
